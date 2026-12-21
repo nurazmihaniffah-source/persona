@@ -1,0 +1,791 @@
+'use client';
+
+import React from 'react';
+import type { QuestionnaireData } from '@/types/persona';
+
+const FASHION_STYLES = [
+  'Minimalist',
+  'Classic',
+  'Elegant',
+  'Casual',
+  'Feminine',
+  'Streetwear',
+  'Old Money',
+  'Chic',
+  'Sporty',
+  'Romantic',
+];
+
+const DAILY_ACTIVITIES = [
+  'Kantor / Korporat',
+  'Kreatif / Bisnis Mandiri',
+  'Kuliah / Akademik',
+  'Acara Sosial & Dinner',
+  'Aktivitas Harian Santai',
+  'Olahraga / Wellness',
+];
+
+const COLOR_OPTIONS = [
+  'Ivory / Krem',
+  'Hitam',
+  'Cokelat / Earth Tone',
+  'Pastel Lembut',
+  'Biru Navy',
+  'Hijau Olive / Sage',
+  'Merah / Berry',
+  'Pink / Dusty Rose',
+  'Abu-abu',
+  'Warna Cerah / Bold',
+  'Saya tidak tahu',
+];
+
+const MAKEUP_CONCERNS = [
+  'Foundation sering terlihat abu-abu atau terlalu kuning',
+  'Bingung memilih warna lipstik yang mencerahkan wajah',
+  'Blush sering terlihat terlalu mencolok',
+  'Ingin riasan cepat & tahan lama untuk iklim tropis',
+  'Tidak ada kendala khusus / jarang memakai makeup',
+];
+
+const STYLE_GOALS = [
+  'Menemukan palet warna terbaik agar wajah lebih cerah',
+  'Membangun capsule wardrobe yang rapi & mudah dipadupadankan',
+  'Memilih potongan baju yang paling cocok dengan proporsi tubuh',
+  'Menentukan potongan rambut & kacamata paling sesuai',
+  'Meningkatkan kepercayaan diri untuk acara kerja & formal',
+  'Menghemat belanja dengan berhenti membeli warna yang salah',
+];
+
+interface QuestionnaireStepProps {
+  sectionIndex: number; // 0..4 corresponding to Sections A..E
+  data: QuestionnaireData;
+  onChange: (next: QuestionnaireData) => void;
+}
+
+export function QuestionnaireStep({ sectionIndex, data, onChange }: QuestionnaireStepProps) {
+  const toggleMulti = (list: string[], value: string) =>
+    list.includes(value) ? list.filter((i) => i !== value) : [...list, value];
+
+  if (sectionIndex === 0) {
+    // SECTION A — PERSONAL INFORMATION
+    return (
+      <div className="surface-paper rounded-3xl p-7 sm:p-9">
+        <p className="editorial-kicker">BAGIAN A · INFORMASI PERSONAL</p>
+        <h2 className="mt-2 font-editorial text-3xl text-espresso">Kenalan Singkat dengan Anda</h2>
+        <p className="mt-2 text-sm text-muted">
+          Informasi dasar ini membantu mempersonalisasi nama pada laporan PDF dan konteks gaya Anda.
+        </p>
+
+        <div className="mt-7 grid gap-5 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-medium text-espresso">Nama Lengkap *</label>
+            <input
+              type="text"
+              required
+              value={data.personalInfo.fullName}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  personalInfo: { ...data.personalInfo, fullName: e.target.value },
+                })
+              }
+              placeholder="Nama untuk sampul laporan"
+              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">Alamat Email *</label>
+            <input
+              type="email"
+              required
+              value={data.personalInfo.email}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  personalInfo: { ...data.personalInfo, email: e.target.value },
+                })
+              }
+              placeholder="nama@email.com"
+              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">Rentang Usia *</label>
+            <select
+              value={data.personalInfo.ageRange}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  personalInfo: {
+                    ...data.personalInfo,
+                    ageRange: e.target.value as QuestionnaireData['personalInfo']['ageRange'],
+                  },
+                })
+              }
+              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+            >
+              <option value="18-24">18 – 24 tahun</option>
+              <option value="25-34">25 – 34 tahun</option>
+              <option value="35-44">35 – 44 tahun</option>
+              <option value="45-54">45 – 54 tahun</option>
+              <option value="55+">55+ tahun</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">Tinggi Badan (cm) *</label>
+            <input
+              type="number"
+              min={120}
+              max={230}
+              value={data.personalInfo.heightCm}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  personalInfo: {
+                    ...data.personalInfo,
+                    heightCm: e.target.value ? Number(e.target.value) : '',
+                  },
+                })
+              }
+              placeholder="Contoh: 162"
+              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">
+              Berat Badan (kg) <span className="text-muted font-normal">(Opsional)</span>
+            </label>
+            <input
+              type="number"
+              min={30}
+              max={250}
+              value={data.personalInfo.weightKg ?? ''}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  personalInfo: {
+                    ...data.personalInfo,
+                    weightKg: e.target.value ? Number(e.target.value) : '',
+                  },
+                })
+              }
+              placeholder="Boleh dikosongkan"
+              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-muted">
+              Bentuk tubuh dianalisis dari proporsi visual, bukan dari berat badan semata.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">Negara / Lokasi *</label>
+            <input
+              type="text"
+              value={data.personalInfo.country}
+              onChange={(e) =>
+                onChange({
+                  ...data,
+                  personalInfo: { ...data.personalInfo, country: e.target.value },
+                })
+              }
+              placeholder="Indonesia"
+              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (sectionIndex === 1) {
+    // SECTION B — SKIN AND COLOR CHARACTERISTICS
+    return (
+      <div className="surface-paper rounded-3xl p-7 sm:p-9">
+        <p className="editorial-kicker">BAGIAN B · KARAKTERISTIK KULIT &amp; WARNA</p>
+        <h2 className="mt-2 font-editorial text-3xl text-espresso">
+          Rona Alami Kulit, Rambut &amp; Mata
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          Tidak perlu khawatir jika ragu — Anda selalu dapat memilih &ldquo;Saya tidak tahu&rdquo;.
+        </p>
+
+        <div className="mt-7 space-y-6">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Tampilan Rona Kulit Alami
+              </label>
+              <select
+                value={data.skinAndColor.naturalSkinAppearance}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    skinAndColor: {
+                      ...data.skinAndColor,
+                      naturalSkinAppearance: e.target.value,
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="fair_porcelain">Sangat cerah / Fair</option>
+                <option value="light_warm">Kuning langsat / Light warm</option>
+                <option value="light_neutral">Cerah netral / Light neutral</option>
+                <option value="medium_olive">Sawo matang cerah / Medium olive</option>
+                <option value="tan_warm">Sawo matang hangat / Tan</option>
+                <option value="deep_rich">Cokelat gelap / Deep</option>
+                <option value="dont_know">Saya tidak tahu</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Reaksi Kulit Terhadap Sinar Matahari
+              </label>
+              <select
+                value={data.skinAndColor.sunReaction}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    skinAndColor: {
+                      ...data.skinAndColor,
+                      sunReaction: e.target.value as QuestionnaireData['skinAndColor']['sunReaction'],
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="burns_easily">Mudah memerah / terbakar</option>
+                <option value="tans_gradually">Sedikit memerah lalu kecokelatan</option>
+                <option value="tans_easily">Mudah menjadi kecokelatan (tan)</option>
+                <option value="rarely_burns">Jarang sekali terbakar matahari</option>
+                <option value="dont_know">Saya tidak tahu</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Perhiasan yang Terasa Paling Harmonis
+              </label>
+              <select
+                value={data.skinAndColor.jewelryHarmony}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    skinAndColor: {
+                      ...data.skinAndColor,
+                      jewelryHarmony: e.target
+                        .value as QuestionnaireData['skinAndColor']['jewelryHarmony'],
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="gold">Emas (Gold)</option>
+                <option value="silver">Perak (Silver)</option>
+                <option value="rose_gold">Rose Gold</option>
+                <option value="both">Keduanya terlihat cocok</option>
+                <option value="dont_know">Saya tidak tahu</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">Warna Rambut Alami</label>
+              <select
+                value={data.skinAndColor.naturalHairColor}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    skinAndColor: { ...data.skinAndColor, naturalHairColor: e.target.value },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="jet_black">Hitam pekat</option>
+                <option value="soft_black">Hitam lembut / cokelat sangat gelap</option>
+                <option value="dark_brown">Cokelat tua (Espresso)</option>
+                <option value="medium_warm_brown">Cokelat sedang hangat</option>
+                <option value="ash_brown">Cokelat keabuan (Ash brown)</option>
+                <option value="light_brown_blonde">Cokelat terang / pirang</option>
+                <option value="dont_know">Saya tidak tahu</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">Warna Mata Alami</label>
+              <select
+                value={data.skinAndColor.naturalEyeColor}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    skinAndColor: { ...data.skinAndColor, naturalEyeColor: e.target.value },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="dark_brown_black">Cokelat sangat gelap / hitam</option>
+                <option value="warm_brown">Cokelat hangat / amber</option>
+                <option value="hazel">Hazel</option>
+                <option value="gray_blue_green">Abu-abu / Biru / Hijau</option>
+                <option value="dont_know">Saya tidak tahu</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">
+              Warna Pakaian yang Sering Membuat Anda Dipuji
+            </label>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {COLOR_OPTIONS.map((color) => {
+                const active = data.skinAndColor.preferredClothingColors.includes(color);
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...data,
+                        skinAndColor: {
+                          ...data.skinAndColor,
+                          preferredClothingColors: toggleMulti(
+                            data.skinAndColor.preferredClothingColors,
+                            color
+                          ),
+                        },
+                      })
+                    }
+                    className={`rounded-full border px-3.5 py-1.5 text-xs transition-all ${
+                      active
+                        ? 'border-espresso bg-espresso text-ivory'
+                        : 'border-espresso/15 bg-ivory text-charcoal hover:bg-beige'
+                    }`}
+                  >
+                    {color}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (sectionIndex === 2) {
+    // SECTION C — FASHION PREFERENCES
+    return (
+      <div className="surface-paper rounded-3xl p-7 sm:p-9">
+        <p className="editorial-kicker">BAGIAN C · PREFERENSI FASHION</p>
+        <h2 className="mt-2 font-editorial text-3xl text-espresso">
+          Gaya Berpakaian &amp; Keseharian Anda
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          Pilih estetika yang paling menggambarkan diri Anda (bisa lebih dari satu).
+        </p>
+
+        <div className="mt-7 space-y-6">
+          <div>
+            <label className="block text-xs font-medium text-espresso">
+              Gaya Fashion Pilihan (10 Gaya Utama)
+            </label>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {FASHION_STYLES.map((style) => {
+                const active = data.fashionPreferences.preferredStyles.includes(style);
+                return (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...data,
+                        fashionPreferences: {
+                          ...data.fashionPreferences,
+                          preferredStyles: toggleMulti(
+                            data.fashionPreferences.preferredStyles,
+                            style
+                          ),
+                        },
+                      })
+                    }
+                    className={`rounded-full border px-4 py-2 text-xs font-medium transition-all ${
+                      active
+                        ? 'border-espresso bg-espresso text-ivory'
+                        : 'border-espresso/15 bg-ivory text-charcoal hover:bg-beige'
+                    }`}
+                  >
+                    {style}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">Aktivitas Harian Utama</label>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {DAILY_ACTIVITIES.map((act) => {
+                const active = data.fashionPreferences.dailyActivities.includes(act);
+                return (
+                  <button
+                    key={act}
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...data,
+                        fashionPreferences: {
+                          ...data.fashionPreferences,
+                          dailyActivities: toggleMulti(
+                            data.fashionPreferences.dailyActivities,
+                            act
+                          ),
+                        },
+                      })
+                    }
+                    className={`rounded-full border px-3.5 py-1.5 text-xs transition-all ${
+                      active
+                        ? 'border-espresso bg-espresso text-ivory'
+                        : 'border-espresso/15 bg-ivory text-charcoal hover:bg-beige'
+                    }`}
+                  >
+                    {act}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Potongan Pakaian (Fit) yang Paling Nyaman
+              </label>
+              <select
+                value={data.fashionPreferences.preferredFit}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    fashionPreferences: {
+                      ...data.fashionPreferences,
+                      preferredFit: e.target
+                        .value as QuestionnaireData['fashionPreferences']['preferredFit'],
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="tailored">Tailored / Rapi terstruktur</option>
+                <option value="balanced">Seimbang (atas rapi, bawah flowy)</option>
+                <option value="fitted">Fitted / Mengikuti garis tubuh</option>
+                <option value="relaxed">Relaxed / Santai lembut</option>
+                <option value="oversized">Oversized / Longgar modern</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Inspirasi Fashion (Tokoh, Brand, atau Mood)
+              </label>
+              <input
+                type="text"
+                value={data.fashionPreferences.fashionInspiration}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    fashionPreferences: {
+                      ...data.fashionPreferences,
+                      fashionInspiration: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Contoh: Quiet Luxury, Parisian chic, Celine, COS..."
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-espresso">Warna Favorit</label>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {COLOR_OPTIONS.slice(0, 9).map((c) => {
+                  const active = data.fashionPreferences.favoriteColors.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...data,
+                          fashionPreferences: {
+                            ...data.fashionPreferences,
+                            favoriteColors: toggleMulti(data.fashionPreferences.favoriteColors, c),
+                          },
+                        })
+                      }
+                      className={`rounded-full border px-3 py-1 text-[11px] ${
+                        active
+                          ? 'border-espresso bg-espresso text-ivory'
+                          : 'border-espresso/15 bg-ivory text-charcoal'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">Warna yang Dihindari</label>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {COLOR_OPTIONS.slice(0, 10).map((c) => {
+                  const active = data.fashionPreferences.avoidedColors.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...data,
+                          fashionPreferences: {
+                            ...data.fashionPreferences,
+                            avoidedColors: toggleMulti(data.fashionPreferences.avoidedColors, c),
+                          },
+                        })
+                      }
+                      className={`rounded-full border px-3 py-1 text-[11px] ${
+                        active
+                          ? 'border-nude-deep bg-nude/50 text-espresso font-medium'
+                          : 'border-espresso/15 bg-ivory text-charcoal'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (sectionIndex === 3) {
+    // SECTION D — MAKEUP PREFERENCES
+    return (
+      <div className="surface-paper rounded-3xl p-7 sm:p-9">
+        <p className="editorial-kicker">BAGIAN D · PREFERENSI MAKEUP</p>
+        <h2 className="mt-2 font-editorial text-3xl text-espresso">Kebiasaan &amp; Selera Riasan</h2>
+        <p className="mt-2 text-sm text-muted">
+          Rekomendasi makeup kami fokus pada warna, undertone, dan teknik tanpa bias merek tertentu.
+        </p>
+
+        <div className="mt-7 space-y-6">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Gaya Makeup Keseharian
+              </label>
+              <select
+                value={data.makeupPreferences.routineType}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    makeupPreferences: {
+                      ...data.makeupPreferences,
+                      routineType: e.target
+                        .value as QuestionnaireData['makeupPreferences']['routineType'],
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="minimal_daily">Minimal Daily (No-makeup makeup)</option>
+                <option value="natural_polished">Natural Polished (Rapi &amp; segar)</option>
+                <option value="versatile">Fleksibel (Harian ringan + Glam saat acara)</option>
+                <option value="full_glam">Full Glam &amp; Terdefinisi</option>
+                <option value="no_makeup">Sangat jarang / Tidak memakai makeup</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Intensitas Warna Makeup Pilihan
+              </label>
+              <select
+                value={data.makeupPreferences.intensity}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    makeupPreferences: {
+                      ...data.makeupPreferences,
+                      intensity: e.target
+                        .value as QuestionnaireData['makeupPreferences']['intensity'],
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="sheer">Tipis &amp; transparan (Sheer)</option>
+                <option value="soft_medium">Lembut hingga sedang</option>
+                <option value="defined">Tegas &amp; terstruktur</option>
+                <option value="bold">Berani &amp; statement</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">Preferensi Lipstik</label>
+              <input
+                type="text"
+                value={data.makeupPreferences.lipstickPreference}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    makeupPreferences: {
+                      ...data.makeupPreferences,
+                      lipstickPreference: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Contoh: Nude rose, velvet matte, tinted lip balm..."
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Preferensi Foundation / Base
+              </label>
+              <input
+                type="text"
+                value={data.makeupPreferences.foundationPreference}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    makeupPreferences: {
+                      ...data.makeupPreferences,
+                      foundationPreference: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Contoh: Skin tint satin, cushion ringan, semi-matte..."
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">
+              Tantangan Makeup yang Sering Dialami
+            </label>
+            <div className="mt-2.5 space-y-2">
+              {MAKEUP_CONCERNS.map((concern) => {
+                const active = data.makeupPreferences.makeupConcerns.includes(concern);
+                return (
+                  <label
+                    key={concern}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-xs transition-colors ${
+                      active
+                        ? 'border-espresso bg-beige/60 text-espresso font-medium'
+                        : 'border-espresso/12 bg-ivory text-charcoal/85 hover:bg-ivory-deep'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={() =>
+                        onChange({
+                          ...data,
+                          makeupPreferences: {
+                            ...data.makeupPreferences,
+                            makeupConcerns: toggleMulti(
+                              data.makeupPreferences.makeupConcerns,
+                              concern
+                            ),
+                          },
+                        })
+                      }
+                      className="rounded border-espresso/30 text-espresso focus:ring-espresso"
+                    />
+                    <span>{concern}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // SECTION E — PERSONAL STYLE GOALS
+  return (
+    <div className="surface-paper rounded-3xl p-7 sm:p-9">
+      <p className="editorial-kicker">BAGIAN E · TUJUAN GAYA PERSONAL</p>
+      <h2 className="mt-2 font-editorial text-3xl text-espresso">
+        Apa yang Ingin Anda Tingkatkan?
+      </h2>
+      <p className="mt-2 text-sm text-muted">
+        Ceritakan harapan Anda agar ringkasan identitas gaya dan 10+ rekomendasi outfit benar-benar
+        relevan dengan hidup Anda.
+      </p>
+
+      <div className="mt-7 space-y-6">
+        <div>
+          <label className="block text-xs font-medium text-espresso">Tujuan Utama Anda</label>
+          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+            {STYLE_GOALS.map((goal) => {
+              const active = data.styleGoals.primaryGoals.includes(goal);
+              return (
+                <button
+                  key={goal}
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...data,
+                      styleGoals: {
+                        ...data.styleGoals,
+                        primaryGoals: toggleMulti(data.styleGoals.primaryGoals, goal),
+                      },
+                    })
+                  }
+                  className={`rounded-2xl border p-4 text-left text-xs leading-relaxed transition-all ${
+                    active
+                      ? 'border-espresso bg-espresso text-ivory'
+                      : 'border-espresso/12 bg-ivory text-charcoal hover:bg-beige/50'
+                  }`}
+                >
+                  {goal}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-espresso">
+            Catatan Tambahan untuk Konsultan AI Kami (Opsional)
+          </label>
+          <textarea
+            rows={4}
+            value={data.styleGoals.personalNotes}
+            onChange={(e) =>
+              onChange({
+                ...data,
+                styleGoals: { ...data.styleGoals, personalNotes: e.target.value },
+              })
+            }
+            placeholder="Contoh: Saya sedang mempersiapkan pakaian untuk posisi manajer baru, ingin tampil lebih berwibawa namun tetap lembut dan ramah..."
+            className="mt-1.5 w-full rounded-2xl border border-espresso/15 bg-ivory p-4 text-sm text-charcoal focus:border-espresso focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
