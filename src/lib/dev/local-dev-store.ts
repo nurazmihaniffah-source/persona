@@ -110,6 +110,13 @@ export function getLocalDevDb(): LocalDevDatabase {
       password: 'member123',
       mustChangePassword: false,
     });
+    credsMap.set('dev-demo-admin', {
+      uid: 'dev-demo-admin',
+      username: 'admin.persona',
+      email: 'admin@persona.id',
+      password: 'admin123',
+      mustChangePassword: false,
+    });
 
     globalThis.__PERSONA_LOCAL_DEV_DB__ = {
       users: usersMap,

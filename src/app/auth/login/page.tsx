@@ -22,8 +22,12 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithEmail(identifier, password);
-      router.push('/analyze');
+      const loggedIn = await loginWithEmail(identifier, password);
+      if (loggedIn?.role === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/analyze');
+      }
     } catch (err) {
       setError(
         err instanceof Error

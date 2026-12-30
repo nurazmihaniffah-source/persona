@@ -22,7 +22,7 @@ interface AuthContextValue {
   loading: boolean;
   isConfigured: boolean;
   isDemoMode: boolean;
-  loginWithEmail: (identifier: string, password: string) => Promise<void>;
+  loginWithEmail: (identifier: string, password: string) => Promise<UserProfile | null>;
   registerWithEmail: (fullName: string, email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
@@ -43,15 +43,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [isDemoMode, setIsDemoMode] = useState(false);
 
-  const loadUserProfile = useCallback(async (firebaseUser: User) => {
+  const loadUserProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
     const { db } = getFirebaseClient();
-    if (!db) return;
+    if (!db) return null;
 
     const userRef = doc(db, 'users', firebaseUser.uid);
     const snap = await getDoc(userRef);
 
     if (snap.exists()) {
-      setProfile(snap.data() as UserProfile);
+      const existing = snap.data() as UserProfile;
+      setProfile(existing);
+      return existing;
     } else {
       const newProfile: UserProfile = {
         uid: firebaseUser.uid,
@@ -65,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       await setDoc(userRef, newProfile);
       setProfile(newProfile);
+      return newProfile;
     }
   }, []);
 
@@ -107,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   /**
    * Supports signing in with EITHER Username (issued after payment) OR Email + Password!
    */
-  const loginWithEmail = async (identifier: string, password: string) => {
+  const loginWithEmail = async (identifier: string, password: string): Promise<UserProfile | null> => {
     const trimmed = identifier.trim();
     const { auth } = getFirebaseClient();
 
@@ -131,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.localStorage.setItem(DEMO_USER_STORAGE_KEY, JSON.stringify(devProfile));
       setProfile(devProfile);
       setIsDemoMode(true);
-      return;
+      return devProfile;
     }
 
     if (!auth) {
@@ -142,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const targetEmail = resolveJson.email || trimmed;
     const cred = await signInWithEmailAndPassword(auth, targetEmail, password);
-    await loadUserProfile(cred.user);
+    return loadUserProfile(cred.user);
   };
 
   const registerWithEmail = async (fullName: string, email: string, password: string) => {
