@@ -6,6 +6,7 @@ import { spawnSync, spawn } from 'child_process';
 const rootDir = process.cwd();
 const envExamplePath = path.join(rootDir, '.env.example');
 const envLocalPath = path.join(rootDir, '.env.local');
+const isWin = process.platform === 'win32';
 
 console.log('\n====================================================');
 console.log('  PERSONA — Localhost Starter');
@@ -25,15 +26,29 @@ if (!fs.existsSync(envLocalPath) && fs.existsSync(envExamplePath)) {
   console.log('[OK] Menggunakan file .env.local yang sudah ada.\n');
 }
 
-// 2. Ensure node_modules exists
+// 2. Ensure node_modules exists (use shell: true on Windows to avoid CVE-2024-27980 EINVAL on .cmd)
 if (!fs.existsSync(path.join(rootDir, 'node_modules'))) {
   console.log('[...] Menginstall dependensi (npm install)...');
-  const install = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install'], {
+  let install = spawnSync('npm', ['install'], {
     cwd: rootDir,
     stdio: 'inherit',
+    shell: isWin,
   });
-  if (install.status !== 0) {
-    console.error('\n[ERROR] npm install gagal. Pastikan Node.js versi 20/22 terpasang.');
+
+  if (install.error || install.status !== 0) {
+    console.log('\n[...] Mencoba ulang dengan --legacy-peer-deps...');
+    install = spawnSync('npm', ['install', '--legacy-peer-deps'], {
+      cwd: rootDir,
+      stdio: 'inherit',
+      shell: isWin,
+    });
+  }
+
+  if (install.error || install.status !== 0) {
+    if (install.error) {
+      console.error('\n[ERROR Detail]:', install.error.message);
+    }
+    console.error('\n[ERROR] npm install gagal. Pastikan koneksi internet aktif dan Node.js versi 20/22 terpasang.');
     process.exit(1);
   }
 }
@@ -44,11 +59,16 @@ console.log('     -> http://localhost:3000');
 console.log('     -> http://localhost:3000/report/sample  (Contoh Laporan & Unduh PDF)');
 console.log('     -> http://localhost:3000/auth/login     (Masuk Mode Dev Lokal)\n');
 
-const nextBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-const child = spawn(nextBin, ['next', 'dev', '-H', '127.0.0.1', '-p', '3000'], {
+const child = spawn('npx', ['next', 'dev', '-H', '127.0.0.1', '-p', '3000'], {
   cwd: rootDir,
   stdio: 'inherit',
+  shell: isWin,
   env: { ...process.env },
+});
+
+child.on('error', (err) => {
+  console.error('\n[ERROR] Gagal menjalankan Next.js dev server:', err.message);
+  process.exit(1);
 });
 
 child.on('exit', (code) => {
