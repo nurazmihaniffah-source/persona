@@ -294,23 +294,23 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ================= 4. BODY SHAPE & 7. FASHION RECOMMENDATIONS ================= */}
+        {/* ================= 4. MODEST WARDROBE GUIDE & 7. FASHION RECOMMENDATIONS ================= */}
         <section className="border-t border-espresso/10 bg-beige/45 py-24 sm:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-12">
             <div className="order-2 lg:order-1 lg:col-span-6">
-              <p className="editorial-kicker">{t.previews.bodyKicker}</p>
+              <p className="editorial-kicker">{t.previews.modestKicker}</p>
               <h2 className="mt-3 font-editorial text-4xl font-medium text-charcoal sm:text-[2.8rem] sm:leading-[1.12]">
-                {t.previews.bodyTitle}
+                {t.previews.modestTitle}
               </h2>
-              <p className="mt-5 text-base leading-relaxed text-muted">{t.previews.bodyBody}</p>
+              <p className="mt-5 text-base leading-relaxed text-muted">{t.previews.modestBody}</p>
 
               <div className="mt-6 flex flex-wrap gap-2">
-                {['Hourglass', 'Pear', 'Apple', 'Rectangle', 'Inverted Triangle'].map((shape) => (
+                {['Modest Tailored', 'Flowy Syar’i', 'Column Layering', 'Abaya & Tunik', 'Palazzo & A-Line'].map((styleTag) => (
                   <span
-                    key={shape}
+                    key={styleTag}
                     className="rounded-full border border-espresso/15 bg-ivory px-3.5 py-1.5 text-xs font-medium text-espresso"
                   >
-                    {shape}
+                    {styleTag}
                   </span>
                 ))}
               </div>
@@ -324,7 +324,7 @@ export default function LandingPage() {
                   {t.previews.fashionBody}
                 </p>
                 <div className="mt-5 grid grid-cols-2 gap-3 text-xs text-charcoal/85 sm:grid-cols-4">
-                  {['Workwear', 'Smart Casual', 'Formal Soirée', 'Weekend Edit'].map((occ) => (
+                  {['Workwear Modest', 'Smart Casual', 'Kondangan / Formal', 'Weekend Edit'].map((occ) => (
                     <div
                       key={occ}
                       className="rounded-xl border border-espresso/10 bg-ivory px-3 py-2.5 text-center font-medium text-espresso"
@@ -340,7 +340,7 @@ export default function LandingPage() {
               <div className="overflow-hidden rounded-[2rem] border border-espresso/10 bg-beige">
                 <Image
                   src="/images/fashion-editorial.jpg"
-                  alt="Minimalist luxury tailoring lookbook for body proportion analysis"
+                  alt="Minimalist luxury modest hijab fashion editorial lookbook"
                   width={900}
                   height={1200}
                   className="aspect-[3/4] w-full object-cover"
@@ -350,15 +350,15 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ================= 5. FACE SHAPE & 6. MAKEUP RECOMMENDATIONS ================= */}
+        {/* ================= 5. FACE SHAPE & HIJAB STYLING + 6. MAKEUP ================= */}
         <section className="py-24 sm:py-28">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <div className="grid gap-10 lg:grid-cols-2">
-              {/* Face Shape Card */}
+              {/* Face & Hijab Styling Card */}
               <div className="surface-paper overflow-hidden rounded-[2rem]">
                 <Image
                   src="/images/face-styling.jpg"
-                  alt="Curated eyewear, pearl earrings, and hair styling essentials"
+                  alt="Curated silk voal hijab scarves, tortoiseshell eyewear, and pearl brooch"
                   width={1200}
                   height={900}
                   className="aspect-[4/3] w-full object-cover"

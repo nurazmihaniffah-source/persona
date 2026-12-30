@@ -17,10 +17,10 @@ export default function PrivacyPolicyPage() {
         <div className="mt-10 space-y-8 text-sm leading-relaxed text-charcoal/85">
           <section>
             <h2 className="font-editorial text-2xl text-espresso">
-              1. Foto Wajah &amp; Tubuh Sebagai Data Pribadi Sensitif
+              1. Foto Wajah Sebagai Data Pribadi Sensitif
             </h2>
             <p className="mt-2">
-              PERSONA memperlakukan foto wajah, foto seluruh tubuh, foto profil samping, foto rambut, dan foto pergelangan tangan Anda sebagai data pribadi sensitif. Foto hanya diunggah setelah Anda memberikan persetujuan eksplisit (explicit consent) dan disimpan pada bucket Firebase Storage privat yang dibatasi oleh aturan keamanan ketat (Firebase Storage Security Rules).
+              PERSONA dirancang khusus untuk wanita berhijab dan hanya meminta foto wajah dalam keadaan berhijab (serta foto opsional profil samping atau pergelangan tangan). Kami tidak mengumpulkan foto bentuk badan maupun foto rambut. Foto hanya diunggah setelah Anda memberikan persetujuan eksplisit dan disimpan pada bucket Firebase Storage privat yang dibatasi oleh aturan keamanan ketat (Firebase Storage Security Rules).
             </p>
           </section>
 
@@ -29,7 +29,7 @@ export default function PrivacyPolicyPage() {
               2. Tujuan Pemrosesan AI &amp; Larangan Pelatihan Tanpa Izin
             </h2>
             <p className="mt-2">
-              Foto dan jawaban kuesioner Anda diproses melalui backend aman menggunakan Google Gemini Vision API semata-mata untuk menghasilkan analisis warna personal, proporsi tubuh, bentuk wajah, makeup, dan gaya berpakaian Anda. <strong>Kami tidak pernah menggunakan foto Anda untuk melatih model AI atau tujuan pemasaran</strong> tanpa persetujuan terpisah yang Anda aktifkan secara sukarela.
+              Foto wajah dan jawaban kuesioner Anda diproses melalui backend aman menggunakan Google Gemini Vision API semata-mata untuk menghasilkan analisis warna personal, warna &amp; gaya hijab sesuai bentuk wajah, makeup, dan panduan busana modest Anda. <strong>Kami tidak pernah menggunakan foto Anda untuk melatih model AI atau tujuan pemasaran</strong> tanpa persetujuan terpisah yang Anda aktifkan secara sukarela.
             </p>
           </section>
 

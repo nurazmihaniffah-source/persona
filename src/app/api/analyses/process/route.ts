@@ -131,7 +131,7 @@ export async function POST(req: Request) {
 
     if (imageParts.length === 0) {
       return NextResponse.json(
-        { error: 'Foto wajah dan seluruh tubuh tidak ditemukan untuk dianalisis.' },
+        { error: 'Foto wajah berhijab tidak ditemukan untuk dianalisis.' },
         { status: 400 }
       );
     }

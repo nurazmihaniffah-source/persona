@@ -22,10 +22,10 @@ import { getFirebaseClient, isDevDemoModeEnabled } from '@/lib/firebase/client';
 import type { PhotoReference, PhotoSlot, QuestionnaireData } from '@/types/persona';
 
 const WIZARD_STEPS = [
-  'Unggah Foto',
+  'Foto Wajah',
   'A · Profil',
-  'B · Kulit & Warna',
-  'C · Fashion',
+  'B · Kulit & Hijab',
+  'C · Modest Style',
   'D · Makeup',
   'E · Tujuan Gaya',
 ];
@@ -36,21 +36,21 @@ const INITIAL_QUESTIONNAIRE: QuestionnaireData = {
     email: '',
     ageRange: '25-34',
     heightCm: '',
-    weightKg: '',
     country: 'Indonesia',
   },
   skinAndColor: {
     naturalSkinAppearance: 'dont_know',
     sunReaction: 'dont_know',
     jewelryHarmony: 'dont_know',
-    naturalHairColor: 'dark_brown',
     naturalEyeColor: 'dark_brown_black',
+    preferredHijabFabrics: ['Voal Ultrafine (Segiempat)'],
     preferredClothingColors: [],
   },
   fashionPreferences: {
     preferredStyles: ['Minimalist', 'Elegant'],
     dailyActivities: ['Kantor / Korporat'],
-    preferredFit: 'tailored',
+    preferredFit: 'modest_tailored',
+    hijabStylePreference: 'versatile',
     favoriteColors: [],
     avoidedColors: [],
     fashionInspiration: '',
@@ -74,7 +74,7 @@ function AnalyzeWizardContent() {
   const preferredPackage = searchParams.get('package') || 'complete-style';
 
   const { user, profile, loading, getIdToken, enableDevDemoSession } = useAuth();
-  const [step, setStep] = useState(0); // 0 = Photo upload, 1..5 = Questionnaire A..E
+  const [step, setStep] = useState(0); // 0 = Face photo upload, 1..5 = Questionnaire A..E
   const [analysisId, setAnalysisId] = useState('ana_pending');
 
   useEffect(() => {
@@ -117,8 +117,8 @@ function AnalyzeWizardContent() {
   const validateCurrentStep = (): boolean => {
     setError(null);
     if (step === 0) {
-      if (!photos.face || !photos.fullBody) {
-        setError('Mohon unggah kedua foto wajib: Foto Wajah dan Foto Seluruh Tubuh.');
+      if (!photos.face) {
+        setError('Mohon unggah 1 Foto Wajah Berhijab terlebih dahulu.');
         return false;
       }
       if (!consent.aiProcessingConsent || !consent.dataStorageConsent) {
@@ -134,7 +134,7 @@ function AnalyzeWizardContent() {
         return false;
       }
       if (!questionnaire.personalInfo.heightCm) {
-        setError('Mohon masukkan perkiraan tinggi badan (cm).');
+        setError('Mohon masukkan perkiraan tinggi badan (cm) untuk saran panjang tunik/gamis.');
         return false;
       }
     }
@@ -169,7 +169,6 @@ function AnalyzeWizardContent() {
       const userId = profile?.uid || user?.uid || 'guest';
       const now = new Date().toISOString();
 
-      // Persist initial draft in Firestore if configured
       if (db && user) {
         await setDoc(doc(db, 'analyses', analysisId), {
           analysisId,
@@ -218,7 +217,7 @@ function AnalyzeWizardContent() {
       if (payload.status === 'needs_better_photo') {
         setBetterPhotoNotice(
           payload.betterPhotoGuidance ||
-            'Foto yang diunggah memiliki pencahayaan atau sudut yang kurang jelas. Mohon unggah ulang foto dengan pencahayaan alami.'
+            'Foto wajah yang diunggah memiliki pencahayaan atau sudut yang kurang jelas. Mohon unggah ulang foto dengan pencahayaan alami.'
         );
         setStep(0);
         setProcessing(false);
@@ -226,7 +225,6 @@ function AnalyzeWizardContent() {
         return;
       }
 
-      // Store preview metadata in sessionStorage for seamless transition to checkout
       if (payload.previewTeaser) {
         try {
           window.sessionStorage.setItem(
@@ -267,13 +265,13 @@ function AnalyzeWizardContent() {
   if (!profile && !user) {
     return (
       <div className="mx-auto max-w-xl px-5 py-24 text-center">
-        <p className="editorial-kicker">PRIVASI &amp; KEAMANAN FOTO</p>
+        <p className="editorial-kicker">PRIVASI &amp; KEAMANAN FOTO WAJAH</p>
         <h1 className="mt-3 font-editorial text-4xl text-espresso">
           Masuk Sebelum Mengunggah Foto Anda
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Karena foto wajah dan tubuh merupakan data sensitif, Anda perlu masuk ke akun PERSONA agar
-          foto tersimpan privat hanya untuk Anda dan hasil laporan tersimpan permanen.
+          Karena foto wajah Anda merupakan data pribadi sensitif, Anda perlu masuk ke akun PERSONA
+          agar foto tersimpan privat hanya untuk Anda dan laporan tersimpan permanen.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           {isDevDemoModeEnabled && (
@@ -305,19 +303,18 @@ function AnalyzeWizardContent() {
   }
 
   const processingStages = [
-    'Memvalidasi kualitas pencahayaan & kejernihan foto alami...',
-    'Menganalisis undertone kulit, tingkat kontras & 12 musim warna...',
-    'Mengevaluasi proporsi siluet tubuh, struktur wajah & palet makeup...',
-    'Menyusun 10+ kombinasi outfit & dossier identitas gaya personal...',
+    'Memvalidasi kualitas pencahayaan alami pada foto wajah berhijab...',
+    'Menganalisis undertone kulit, tingkat kontras & 12 musim warna + warna hijab...',
+    'Mengevaluasi struktur wajah untuk gaya lipatan hijab, ciput, kacamata & palet makeup...',
+    'Menyusun panduan modest wardrobe & 10+ kombinasi outfit hijab personal...',
   ];
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
-      {/* Header */}
       <div className="text-center">
-        <p className="editorial-kicker">PERSONA STYLE CONSULTATION</p>
+        <p className="editorial-kicker">PERSONA HIJAB &amp; MODEST STYLE CONSULTATION</p>
         <h1 className="mt-2 font-editorial text-4xl font-medium text-espresso sm:text-5xl">
-          Temukan Harmoni Warna &amp; Gaya Anda
+          Temukan Harmoni Warna &amp; Gaya Hijab Anda
         </h1>
       </div>
 
@@ -356,7 +353,6 @@ function AnalyzeWizardContent() {
         </div>
       </div>
 
-      {/* Better Photo Notice from AI */}
       {betterPhotoNotice && (
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-xs leading-relaxed text-amber-950">
           <Camera className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
@@ -367,7 +363,6 @@ function AnalyzeWizardContent() {
         </div>
       )}
 
-      {/* Error Message */}
       {error && (
         <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/90 p-4 text-xs text-red-900">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -375,13 +370,12 @@ function AnalyzeWizardContent() {
         </div>
       )}
 
-      {/* AI Processing Overlay State */}
       {processing ? (
         <div className="surface-paper mt-8 rounded-[2rem] p-10 text-center sm:p-14">
           <Loader2 className="mx-auto h-10 w-10 animate-spin text-espresso" />
           <p className="editorial-kicker mt-6">GEMINI VISION AI SEDANG BEKERJA</p>
           <h2 className="mt-2 font-editorial text-3xl text-espresso">
-            Menyusun Dossier Personal Anda
+            Menyusun Dossier Warna &amp; Hijab Anda
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-muted">
             {processingStages[processingStage]}
@@ -434,7 +428,6 @@ function AnalyzeWizardContent() {
             />
           )}
 
-          {/* Navigation Controls */}
           <div className="mt-8 flex items-center justify-between gap-4">
             <button
               type="button"

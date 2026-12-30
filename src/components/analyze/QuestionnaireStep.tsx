@@ -20,9 +20,19 @@ const DAILY_ACTIVITIES = [
   'Kantor / Korporat',
   'Kreatif / Bisnis Mandiri',
   'Kuliah / Akademik',
-  'Acara Sosial & Dinner',
+  'Kajian / Acara Keluarga & Kondangan',
   'Aktivitas Harian Santai',
   'Olahraga / Wellness',
+];
+
+const HIJAB_FABRICS = [
+  'Voal Ultrafine (Segiempat)',
+  'Pashmina Ceruty Babydoll',
+  'Pashmina Viscose / Modal',
+  'Silk / Satin Matte',
+  'Jersey / Kaos Adem',
+  'Khimar Syar’i',
+  'Saya tidak tahu',
 ];
 
 const COLOR_OPTIONS = [
@@ -41,19 +51,19 @@ const COLOR_OPTIONS = [
 
 const MAKEUP_CONCERNS = [
   'Foundation sering terlihat abu-abu atau terlalu kuning',
-  'Bingung memilih warna lipstik yang mencerahkan wajah',
-  'Blush sering terlihat terlalu mencolok',
-  'Ingin riasan cepat & tahan lama untuk iklim tropis',
+  'Bingung memilih warna lipstik yang mencerahkan wajah saat berhijab',
+  'Makeup atau lipstik mudah menempel/transfer ke pinggiran hijab',
+  'Ingin riasan cepat, segar & tahan lama untuk iklim tropis',
   'Tidak ada kendala khusus / jarang memakai makeup',
 ];
 
 const STYLE_GOALS = [
-  'Menemukan palet warna terbaik agar wajah lebih cerah',
-  'Membangun capsule wardrobe yang rapi & mudah dipadupadankan',
-  'Memilih potongan baju yang paling cocok dengan proporsi tubuh',
-  'Menentukan potongan rambut & kacamata paling sesuai',
-  'Meningkatkan kepercayaan diri untuk acara kerja & formal',
-  'Menghemat belanja dengan berhenti membeli warna yang salah',
+  'Menemukan palet warna hijab & baju terbaik agar wajah lebih cerah',
+  'Menentukan gaya lipatan hijab, bahan & kacamata paling pas untuk bentuk wajah',
+  'Membangun capsule wardrobe modest yang rapi & mudah dipadupadankan',
+  'Meningkatkan kepercayaan diri untuk kerja, rapat & acara formal',
+  'Menghemat belanja dengan berhenti membeli warna hijab/baju yang salah',
+  'Menemukan warna riasan natural yang selaras dengan hijab harian',
 ];
 
 interface QuestionnaireStepProps {
@@ -73,7 +83,8 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
         <p className="editorial-kicker">BAGIAN A · INFORMASI PERSONAL</p>
         <h2 className="mt-2 font-editorial text-3xl text-espresso">Kenalan Singkat dengan Anda</h2>
         <p className="mt-2 text-sm text-muted">
-          Informasi dasar ini membantu mempersonalisasi nama pada laporan PDF dan konteks gaya Anda.
+          Informasi dasar ini membantu mempersonalisasi sampul laporan PDF dan panjang potongan
+          busana modest (tunik, rok, gamis, outer) — tanpa perlu foto bentuk tubuh.
         </p>
 
         <div className="mt-7 grid gap-5 sm:grid-cols-2">
@@ -150,34 +161,11 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
                   },
                 })
               }
-              placeholder="Contoh: 162"
-              className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-espresso">
-              Berat Badan (kg) <span className="text-muted font-normal">(Opsional)</span>
-            </label>
-            <input
-              type="number"
-              min={30}
-              max={250}
-              value={data.personalInfo.weightKg ?? ''}
-              onChange={(e) =>
-                onChange({
-                  ...data,
-                  personalInfo: {
-                    ...data.personalInfo,
-                    weightKg: e.target.value ? Number(e.target.value) : '',
-                  },
-                })
-              }
-              placeholder="Boleh dikosongkan"
+              placeholder="Contoh: 158"
               className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
             />
             <p className="mt-1 text-[11px] text-muted">
-              Bentuk tubuh dianalisis dari proporsi visual, bukan dari berat badan semata.
+              Membantu saran panjang tunik, outer, dan celana/rok modest yang proporsional.
             </p>
           </div>
 
@@ -202,12 +190,12 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
   }
 
   if (sectionIndex === 1) {
-    // SECTION B — SKIN AND COLOR CHARACTERISTICS
+    // SECTION B — SKIN, COLOR & HIJAB CHARACTERISTICS (NO HAIR)
     return (
       <div className="surface-paper rounded-3xl p-7 sm:p-9">
-        <p className="editorial-kicker">BAGIAN B · KARAKTERISTIK KULIT &amp; WARNA</p>
+        <p className="editorial-kicker">BAGIAN B · KARAKTERISTIK KULIT, WARNA &amp; HIJAB</p>
         <h2 className="mt-2 font-editorial text-3xl text-espresso">
-          Rona Alami Kulit, Rambut &amp; Mata
+          Rona Kulit Alami &amp; Kebiasaan Hijab
         </h2>
         <p className="mt-2 text-sm text-muted">
           Tidak perlu khawatir jika ragu — Anda selalu dapat memilih &ldquo;Saya tidak tahu&rdquo;.
@@ -269,7 +257,7 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
 
             <div>
               <label className="block text-xs font-medium text-espresso">
-                Perhiasan yang Terasa Paling Harmonis
+                Warna Perhiasan / Bros Hijab yang Paling Harmonis
               </label>
               <select
                 value={data.skinAndColor.jewelryHarmony}
@@ -289,28 +277,6 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
                 <option value="silver">Perak (Silver)</option>
                 <option value="rose_gold">Rose Gold</option>
                 <option value="both">Keduanya terlihat cocok</option>
-                <option value="dont_know">Saya tidak tahu</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-espresso">Warna Rambut Alami</label>
-              <select
-                value={data.skinAndColor.naturalHairColor}
-                onChange={(e) =>
-                  onChange({
-                    ...data,
-                    skinAndColor: { ...data.skinAndColor, naturalHairColor: e.target.value },
-                  })
-                }
-                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
-              >
-                <option value="jet_black">Hitam pekat</option>
-                <option value="soft_black">Hitam lembut / cokelat sangat gelap</option>
-                <option value="dark_brown">Cokelat tua (Espresso)</option>
-                <option value="medium_warm_brown">Cokelat sedang hangat</option>
-                <option value="ash_brown">Cokelat keabuan (Ash brown)</option>
-                <option value="light_brown_blonde">Cokelat terang / pirang</option>
                 <option value="dont_know">Saya tidak tahu</option>
               </select>
             </div>
@@ -338,7 +304,43 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
 
           <div>
             <label className="block text-xs font-medium text-espresso">
-              Warna Pakaian yang Sering Membuat Anda Dipuji
+              Bahan Hijab yang Paling Nyaman Anda Pakai
+            </label>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {HIJAB_FABRICS.map((fabric) => {
+                const active = data.skinAndColor.preferredHijabFabrics.includes(fabric);
+                return (
+                  <button
+                    key={fabric}
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...data,
+                        skinAndColor: {
+                          ...data.skinAndColor,
+                          preferredHijabFabrics: toggleMulti(
+                            data.skinAndColor.preferredHijabFabrics,
+                            fabric
+                          ),
+                        },
+                      })
+                    }
+                    className={`rounded-full border px-3.5 py-1.5 text-xs transition-all ${
+                      active
+                        ? 'border-espresso bg-espresso text-ivory'
+                        : 'border-espresso/15 bg-ivory text-charcoal hover:bg-beige'
+                    }`}
+                  >
+                    {fabric}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-espresso">
+              Warna Hijab / Pakaian yang Sering Membuat Wajah Anda Dipuji Cerah
             </label>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {COLOR_OPTIONS.map((color) => {
@@ -377,15 +379,15 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
   }
 
   if (sectionIndex === 2) {
-    // SECTION C — FASHION PREFERENCES
+    // SECTION C — MODEST FASHION & HIJAB PREFERENCES
     return (
       <div className="surface-paper rounded-3xl p-7 sm:p-9">
-        <p className="editorial-kicker">BAGIAN C · PREFERENSI FASHION</p>
+        <p className="editorial-kicker">BAGIAN C · PREFERENSI HIJAB &amp; MODEST FASHION</p>
         <h2 className="mt-2 font-editorial text-3xl text-espresso">
-          Gaya Berpakaian &amp; Keseharian Anda
+          Gaya Berbusana Modest &amp; Keseharian Anda
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Pilih estetika yang paling menggambarkan diri Anda (bisa lebih dari satu).
+          Pilih estetika yang paling mencerminkan diri Anda (bisa lebih dari satu).
         </p>
 
         <div className="mt-7 space-y-6">
@@ -462,7 +464,33 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-espresso">
-                Potongan Pakaian (Fit) yang Paling Nyaman
+                Gaya Hijab Harian yang Disukai
+              </label>
+              <select
+                value={data.fashionPreferences.hijabStylePreference}
+                onChange={(e) =>
+                  onChange({
+                    ...data,
+                    fashionPreferences: {
+                      ...data.fashionPreferences,
+                      hijabStylePreference: e.target
+                        .value as QuestionnaireData['fashionPreferences']['hijabStylePreference'],
+                    },
+                  })
+                }
+                className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
+              >
+                <option value="clean_square_voal">Segiempat Voal Rapi (Clean Look)</option>
+                <option value="draped_pashmina">Pashmina Drape Lembut</option>
+                <option value="syari_long">Syar’i / Menutup Dada Panjang</option>
+                <option value="instant_practical">Hijab Instan / Praktis Harian</option>
+                <option value="versatile">Fleksibel (Segiempat &amp; Pashmina)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-espresso">
+                Potongan Busana Modest yang Paling Nyaman
               </label>
               <select
                 value={data.fashionPreferences.preferredFit}
@@ -478,17 +506,17 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
                 }
                 className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
               >
-                <option value="tailored">Tailored / Rapi terstruktur</option>
-                <option value="balanced">Seimbang (atas rapi, bawah flowy)</option>
-                <option value="fitted">Fitted / Mengikuti garis tubuh</option>
-                <option value="relaxed">Relaxed / Santai lembut</option>
-                <option value="oversized">Oversized / Longgar modern</option>
+                <option value="modest_tailored">Modest Tailored (Rapi, longgar &amp; terstruktur)</option>
+                <option value="flowy_syari">Flowy Syar’i (Gamis / Abaya / Rok longgar anggun)</option>
+                <option value="balanced">Seimbang (Tunik rapi + palazzo/rok mengalir)</option>
+                <option value="structured_layering">Layering Outer &amp; Long Blazer</option>
+                <option value="relaxed_chic">Relaxed Chic / Santai longgar modern</option>
               </select>
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-espresso">
-                Inspirasi Fashion (Tokoh, Brand, atau Mood)
+                Inspirasi Modest Fashion (Brand, Tokoh, atau Mood)
               </label>
               <input
                 type="text"
@@ -502,7 +530,7 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
                     },
                   })
                 }
-                placeholder="Contoh: Quiet Luxury, Parisian chic, Celine, COS..."
+                placeholder="Contoh: Quiet Luxury Modest, Buttonscarves, Nada Puspita, Kami, Parisian modest..."
                 className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
               />
             </div>
@@ -583,7 +611,8 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
         <p className="editorial-kicker">BAGIAN D · PREFERENSI MAKEUP</p>
         <h2 className="mt-2 font-editorial text-3xl text-espresso">Kebiasaan &amp; Selera Riasan</h2>
         <p className="mt-2 text-sm text-muted">
-          Rekomendasi makeup kami fokus pada warna, undertone, dan teknik tanpa bias merek tertentu.
+          Rekomendasi makeup kami fokus pada warna, undertone, dan keharmonisan dengan warna hijab
+          tanpa bias merek tertentu.
         </p>
 
         <div className="mt-7 space-y-6">
@@ -653,7 +682,7 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
                     },
                   })
                 }
-                placeholder="Contoh: Nude rose, velvet matte, tinted lip balm..."
+                placeholder="Contoh: Nude rose, velvet matte transferproof, tinted lip balm..."
                 className="mt-1.5 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-3 text-sm focus:border-espresso focus:outline-none"
               />
             </div>
@@ -732,8 +761,8 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
         Apa yang Ingin Anda Tingkatkan?
       </h2>
       <p className="mt-2 text-sm text-muted">
-        Ceritakan harapan Anda agar ringkasan identitas gaya dan 10+ rekomendasi outfit benar-benar
-        relevan dengan hidup Anda.
+        Ceritakan harapan Anda agar rekomendasi warna hijab, gaya lipatan, makeup, dan 10+ outfit
+        modest benar-benar relevan dengan keseharian Anda.
       </p>
 
       <div className="mt-7 space-y-6">
@@ -781,7 +810,7 @@ export function QuestionnaireStep({ sectionIndex, data, onChange }: Questionnair
                 styleGoals: { ...data.styleGoals, personalNotes: e.target.value },
               })
             }
-            placeholder="Contoh: Saya sedang mempersiapkan pakaian untuk posisi manajer baru, ingin tampil lebih berwibawa namun tetap lembut dan ramah..."
+            placeholder="Contoh: Saya sedang mencari kombinasi warna hijab & outer untuk kerja kantor dan acara kondangan yang tetap syar'i namun terlihat modern..."
             className="mt-1.5 w-full rounded-2xl border border-espresso/15 bg-ivory p-4 text-sm text-charcoal focus:border-espresso focus:outline-none"
           />
         </div>

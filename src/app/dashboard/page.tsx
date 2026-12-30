@@ -90,7 +90,7 @@ export default function UserDashboardPage() {
   const handleDeleteAllPhotos = async () => {
     if (
       !window.confirm(
-        'Hapus seluruh foto wajah dan tubuh Anda dari Firebase Storage secara permanen? Laporan yang sudah terbuka tetap dapat diakses.'
+        'Hapus seluruh foto wajah Anda dari Firebase Storage secara permanen? Laporan yang sudah terbuka tetap dapat diakses.'
       )
     ) {
       return;
@@ -424,9 +424,9 @@ export default function UserDashboardPage() {
                 Privasi Foto &amp; Kendali Data Pribadi
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                Foto wajah dan seluruh tubuh Anda diperlakukan sebagai data pribadi sensitif. Anda
-                dapat menghapus seluruh foto dari Firebase Storage kapan saja, atau menghapus akun
-                Anda secara permanen.
+                Foto wajah Anda diperlakukan sebagai data pribadi sensitif. Anda dapat menghapus
+                seluruh foto dari Firebase Storage kapan saja, atau menghapus akun Anda secara
+                permanen.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button

@@ -31,44 +31,23 @@ interface PhotoSlotConfig {
 const PHOTO_SLOTS: PhotoSlotConfig[] = [
   {
     slot: 'face',
-    title: 'Foto Wajah (Front-Facing)',
+    title: 'Foto Wajah Berhijab (Front-Facing)',
     required: true,
-    badge: 'Wajib',
+    badge: 'Wajib · 1 Foto Saja',
     guidelines: [
-      'Menghadap lurus ke kamera dengan ekspresi netral.',
-      'Gunakan pencahayaan alami dekat jendela (hindari lampu kuning/bayangan keras).',
+      'Menghadap lurus ke kamera dengan ekspresi netral dan wajah terlihat jelas.',
+      'Kenakan hijab warna netral (ivory, krem, abu-abu muda, atau putih gading) agar pantulan warna tidak memengaruhi rona kulit.',
+      'Gunakan pencahayaan alami dekat jendela di siang hari (hindari lampu kuning/bayangan keras).',
       'Tanpa filter kecantikan dan minimal atau tanpa makeup.',
-      'Seluruh wajah, garis rambut, dan leher terlihat jelas.',
-    ],
-  },
-  {
-    slot: 'fullBody',
-    title: 'Foto Seluruh Tubuh (Head to Feet)',
-    required: true,
-    badge: 'Wajib',
-    guidelines: [
-      'Tubuh terlihat utuh dari kepala hingga kaki.',
-      'Kenakan pakaian yang cukup pas (fitted) agar proporsi terlihat — hindari baju longgar.',
-      'Berdiri tegak menghadap kamera dengan latar belakang netral.',
-      'Posisikan kamera sejajar sekitar tinggi pinggang.',
     ],
   },
   {
     slot: 'sideProfile',
-    title: 'Foto Profil Samping',
+    title: 'Foto Profil Samping (Berhijab)',
     required: false,
     badge: 'Opsional',
     guidelines: [
-      'Membantu membaca garis rahang, proporsi dagu, dan struktur wajah lebih presisi.',
-    ],
-  },
-  {
-    slot: 'naturalHair',
-    title: 'Foto Warna Rambut Alami',
-    required: false,
-    badge: 'Opsional',
-    guidelines: [
-      'Foto bagian akar/rambut di cahaya siang untuk melihat kedalaman kontras alami.',
+      'Membantu membaca garis rahang dan proporsi wajah lebih presisi untuk rekomendasi lipatan hijab & kacamata.',
     ],
   },
   {
@@ -77,7 +56,7 @@ const PHOTO_SLOTS: PhotoSlotConfig[] = [
     required: false,
     badge: 'Opsional',
     guidelines: [
-      'Bagian dalam pergelangan tangan di cahaya alami untuk referensi tambahan undertone.',
+      'Bagian dalam pergelangan tangan di cahaya alami untuk referensi tambahan undertone kulit.',
     ],
   },
 ];
@@ -154,8 +133,6 @@ export function PhotoUploadStep({
 
     const previewUrl = URL.createObjectURL(file);
     const { storage } = getFirebaseClient();
-
-    // Also prepare base64 for server analysis if storage is not yet configured in local dev
     const base64Data = await fileToBase64(file);
 
     if (storage) {
@@ -201,7 +178,6 @@ export function PhotoUploadStep({
         }
       );
     } else {
-      // Firebase Storage not yet configured locally — keep reference & preview locally
       setUploadProgress((prev) => ({ ...prev, [slot]: 100 }));
       const photoRef: PhotoReference = {
         slot,
@@ -237,148 +213,140 @@ export function PhotoUploadStep({
     onPhotosChange(nextPhotos, nextPreviews);
   };
 
+  const faceCfg = PHOTO_SLOTS[0];
+  const faceUploaded = photos.face;
+  const facePreview = localPreviews.face || faceUploaded?.downloadUrl;
+  const faceProgress = uploadProgress.face;
+  const faceErr = slotErrors.face;
+
   return (
     <div className="space-y-8">
-      {/* Guidelines Banner */}
+      {/* Hijab-Friendly Privacy & Lighting Banner */}
       <div className="rounded-3xl border border-espresso/12 bg-beige/60 p-6">
         <div className="flex items-start gap-3">
           <Sun className="mt-0.5 h-5 w-5 shrink-0 text-espresso" />
           <div>
             <h2 className="font-editorial text-2xl text-espresso">
-              Panduan Foto untuk Akurasi Terbaik
+              Cukup Foto Wajah Berhijab — Tanpa Foto Tubuh &amp; Tanpa Lepas Hijab
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Pencahayaan alami adalah kunci analisis warna personal. Berdirilah menghadap jendela di
-              siang hari, matikan filter kecantikan, dan gunakan format JPG, PNG, atau WEBP (maks. 10
-              MB per foto).
+              PERSONA dirancang khusus untuk kenyamanan wanita berhijab. Anda cukup mengunggah{' '}
+              <strong>1 foto wajah berhijab</strong> di dekat jendela dengan cahaya alami (format
+              JPG, PNG, atau WEBP, maks. 10 MB). Tidak perlu foto seluruh badan maupun foto rambut.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Required Photos */}
+      {/* Single Required Face Photo */}
       <div>
-        <p className="editorial-kicker mb-4">FOTO WAJIB (2 FOTO)</p>
-        <div className="grid gap-6 md:grid-cols-2">
-          {PHOTO_SLOTS.filter((s) => s.required).map((cfg) => {
-            const uploaded = photos[cfg.slot];
-            const preview = localPreviews[cfg.slot] || uploaded?.downloadUrl;
-            const progress = uploadProgress[cfg.slot];
-            const err = slotErrors[cfg.slot];
-
-            return (
-              <div
-                key={cfg.slot}
-                className="surface-paper flex flex-col justify-between rounded-3xl p-6"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-editorial text-2xl text-espresso">{cfg.title}</h3>
-                    <span className="rounded-full bg-espresso px-2.5 py-0.5 text-[10px] font-medium tracking-wider text-ivory uppercase">
-                      {cfg.badge}
-                    </span>
-                  </div>
-
-                  <ul className="mt-3 space-y-1.5 text-xs text-muted">
-                    {cfg.guidelines.map((g) => (
-                      <li key={g} className="flex items-start gap-2">
-                        <Camera className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nude-deep" />
-                        <span>{g}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5">
-                  {preview ? (
-                    <div className="relative overflow-hidden rounded-2xl border border-espresso/12 bg-ivory">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={preview}
-                        alt={cfg.title}
-                        className="aspect-[4/3] w-full object-cover"
-                      />
-                      <div className="flex items-center justify-between bg-[#FCFBF8] px-4 py-3 text-xs">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
-                          <CheckCircle2 className="h-4 w-4" />
-                          Siap Dianalisis
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-espresso/20 px-3 py-1 text-[11px] text-espresso hover:bg-beige">
-                            <RefreshCw className="h-3 w-3" />
-                            Ganti
-                            <input
-                              type="file"
-                              accept="image/jpeg,image/jpg,image/png,image/webp"
-                              className="hidden"
-                              onChange={(e) =>
-                                handleFileSelect(cfg.slot, e.target.files?.[0] || null)
-                              }
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(cfg.slot)}
-                            className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1 text-[11px] text-red-800 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            Hapus
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <label
-                      htmlFor={`upload-${cfg.slot}`}
-                      className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-espresso/20 bg-ivory px-6 py-10 text-center transition-colors hover:border-espresso/45 hover:bg-ivory-deep"
-                    >
-                      <Upload className="h-7 w-7 text-espresso/70" />
-                      <p className="mt-3 text-sm font-medium text-espresso">
-                        Klik untuk unggah {cfg.title}
-                      </p>
-                      <p className="mt-1 text-xs text-muted">JPG, JPEG, PNG, WEBP · Maks. 10 MB</p>
-                      <input
-                        id={`upload-${cfg.slot}`}
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => handleFileSelect(cfg.slot, e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  )}
-
-                  {typeof progress === 'number' && progress > 0 && progress < 100 && (
-                    <div className="mt-3">
-                      <div className="flex justify-between text-[11px] text-muted">
-                        <span>Mengunggah terenkripsi...</span>
-                        <span>{progress}%</span>
-                      </div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-beige">
-                        <div
-                          className="h-full bg-espresso transition-all duration-300"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {err && (
-                    <p className="mt-2.5 flex items-center gap-1.5 text-xs text-red-800">
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                      {err}
-                    </p>
-                  )}
-                </div>
+        <p className="editorial-kicker mb-4">FOTO WAJIB (1 FOTO WAJAH BERHIJAB)</p>
+        <div className="surface-paper rounded-3xl p-6 sm:p-8">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="font-editorial text-3xl text-espresso">{faceCfg.title}</h3>
+                <span className="rounded-full bg-espresso px-3 py-0.5 text-[10px] font-medium tracking-wider text-ivory uppercase">
+                  {faceCfg.badge}
+                </span>
               </div>
-            );
-          })}
+
+              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-muted">
+                {faceCfg.guidelines.map((g) => (
+                  <li key={g} className="flex items-start gap-2.5">
+                    <Camera className="mt-0.5 h-4 w-4 shrink-0 text-nude-deep" />
+                    <span>{g}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-6">
+              {facePreview ? (
+                <div className="relative overflow-hidden rounded-2xl border border-espresso/12 bg-ivory">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={facePreview}
+                    alt={faceCfg.title}
+                    className="aspect-[4/3] w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between bg-[#FCFBF8] px-4 py-3 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Siap Dianalisis
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-espresso/20 px-3 py-1 text-[11px] text-espresso hover:bg-beige">
+                        <RefreshCw className="h-3 w-3" />
+                        Ganti
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/jpg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => handleFileSelect('face', e.target.files?.[0] || null)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete('face')}
+                        className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1 text-[11px] text-red-800 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <label
+                  htmlFor="upload-face"
+                  className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-espresso/20 bg-ivory px-6 py-12 text-center transition-colors hover:border-espresso/45 hover:bg-ivory-deep"
+                >
+                  <Upload className="h-8 w-8 text-espresso/70" />
+                  <p className="mt-3 text-sm font-medium text-espresso">
+                    Klik untuk unggah Foto Wajah Berhijab
+                  </p>
+                  <p className="mt-1 text-xs text-muted">JPG, JPEG, PNG, WEBP · Maks. 10 MB</p>
+                  <input
+                    id="upload-face"
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => handleFileSelect('face', e.target.files?.[0] || null)}
+                  />
+                </label>
+              )}
+
+              {typeof faceProgress === 'number' && faceProgress > 0 && faceProgress < 100 && (
+                <div className="mt-3">
+                  <div className="flex justify-between text-[11px] text-muted">
+                    <span>Mengunggah terenkripsi...</span>
+                    <span>{faceProgress}%</span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-beige">
+                    <div
+                      className="h-full bg-espresso transition-all duration-300"
+                      style={{ width: `${faceProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {faceErr && (
+                <p className="mt-2.5 flex items-center gap-1.5 text-xs text-red-800">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  {faceErr}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Optional Additional Photos */}
+      {/* Optional Additional Photos (Side Profile & Wrist Only) */}
       <div>
-        <p className="editorial-kicker mb-4">FOTO TAMBAHAN OPSIONAL (MENINGKATKAN KEYAKINAN AI)</p>
-        <div className="grid gap-5 md:grid-cols-3">
+        <p className="editorial-kicker mb-4">FOTO TAMBAHAN OPSIONAL (MEMPERKUAT AKURASI UNDERTONE &amp; WAJAH)</p>
+        <div className="grid gap-5 md:grid-cols-2">
           {PHOTO_SLOTS.filter((s) => !s.required).map((cfg) => {
             const uploaded = photos[cfg.slot];
             const preview = localPreviews[cfg.slot] || uploaded?.downloadUrl;
@@ -415,7 +383,7 @@ export function PhotoUploadStep({
                       className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-espresso/20 bg-ivory py-6 text-center text-xs text-espresso hover:bg-ivory-deep"
                     >
                       <Upload className="h-4 w-4 text-muted" />
-                      <span className="mt-2 font-medium">Unggah Foto</span>
+                      <span className="mt-2 font-medium">Unggah Foto Opsional</span>
                       <input
                         id={`upload-${cfg.slot}`}
                         type="file"
@@ -452,9 +420,9 @@ export function PhotoUploadStep({
               className="mt-0.5 rounded border-espresso/30 text-espresso focus:ring-espresso"
             />
             <span>
-              <strong>(Wajib)</strong> Saya menyetujui secara eksplisit agar foto wajah dan tubuh
-              saya diproses secara aman oleh Google Gemini Vision AI melalui backend PERSONA semata-mata
-              untuk menghasilkan laporan analisis gaya personal saya.
+              <strong>(Wajib)</strong> Saya menyetujui secara eksplisit agar foto wajah saya
+              diproses secara aman oleh Google Gemini Vision AI melalui backend PERSONA semata-mata
+              untuk menghasilkan laporan analisis warna, gaya hijab, makeup, dan busana modest saya.
             </span>
           </label>
 

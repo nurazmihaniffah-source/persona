@@ -20,7 +20,8 @@ export interface UserProfile {
   updatedAt?: string;
 }
 
-export type PhotoSlot = 'face' | 'fullBody' | 'sideProfile' | 'naturalHair' | 'wrist';
+// Hijab-friendly photo slots: Face (required) + optional Side Profile & Wrist (NO full-body or hair photos)
+export type PhotoSlot = 'face' | 'sideProfile' | 'wrist';
 
 export interface PhotoReference {
   slot: PhotoSlot;
@@ -42,20 +43,21 @@ export interface QuestionnaireData {
     weightKg?: number | '';
     country: string;
   };
-  // Section B — Skin & Color Characteristics
+  // Section B — Skin, Undertone & Hijab Color Characteristics (NO hair analysis)
   skinAndColor: {
     naturalSkinAppearance: string;
     sunReaction: 'burns_easily' | 'tans_gradually' | 'tans_easily' | 'rarely_burns' | 'dont_know';
     jewelryHarmony: 'gold' | 'silver' | 'rose_gold' | 'both' | 'dont_know';
-    naturalHairColor: string;
     naturalEyeColor: string;
+    preferredHijabFabrics: string[];
     preferredClothingColors: string[];
   };
-  // Section C — Fashion Preferences
+  // Section C — Modest Fashion & Hijab Preferences
   fashionPreferences: {
     preferredStyles: string[];
     dailyActivities: string[];
-    preferredFit: 'tailored' | 'relaxed' | 'fitted' | 'oversized' | 'balanced';
+    preferredFit: 'modest_tailored' | 'flowy_syari' | 'relaxed_chic' | 'structured_layering' | 'balanced';
+    hijabStylePreference: 'clean_square_voal' | 'draped_pashmina' | 'syari_long' | 'instant_practical' | 'versatile';
     favoriteColors: string[];
     avoidedColors: string[];
     fashionInspiration: string;
@@ -97,13 +99,6 @@ export type SeasonSubcategory =
   | 'Cool Winter'
   | 'Deep Winter';
 
-export type BodyShapeCategory =
-  | 'Hourglass'
-  | 'Pear'
-  | 'Apple'
-  | 'Rectangle'
-  | 'Inverted Triangle';
-
 export type FaceShapeCategory =
   | 'Oval'
   | 'Round'
@@ -117,7 +112,6 @@ export type ConfidenceLevel = 'high' | 'moderate' | 'low';
 export interface ConfidenceSummary {
   overall: ConfidenceLevel;
   personalColor: ConfidenceLevel;
-  bodyShape: ConfidenceLevel;
   faceShape: ConfidenceLevel;
   lightingNotes: string;
   imageQualityIssues: string[];
@@ -128,6 +122,7 @@ export interface ConfidenceSummary {
 export interface OutfitCombination {
   title: string;
   occasion: 'Work' | 'Casual' | 'Formal' | 'Weekend';
+  hijab: string;
   top: string;
   bottomOrDress: string;
   outerwear?: string;
@@ -156,28 +151,30 @@ export interface AIAnalysisResult {
     colorsToAvoid: ColorSwatch[];
     recommendedNeutrals: ColorSwatch[];
     bestJewelryColors: string[];
-    suggestedHairColors: ColorSwatch[];
+    suggestedHijabColors: ColorSwatch[];
     fullPalette: ColorSwatch[];
   };
-  bodyShape: {
-    estimatedCategory: BodyShapeCategory;
-    proportionsExplanation: string;
+  // Questionnaire-based modest wardrobe proportion & silhouette guidance (NO body photo analysis)
+  modestWardrobeGuide: {
+    styleDirectionTitle: string;
+    proportionExplanation: string;
     complementaryCuts: string[];
-    recommendedTops: string[];
-    recommendedBottoms: string[];
-    recommendedDresses: string[];
-    recommendedJackets: string[];
+    recommendedTopsAndTunics: string[];
+    recommendedBottomsAndSkirts: string[];
+    recommendedModestDresses: string[];
+    recommendedOuterwear: string[];
     recommendedSilhouettes: string[];
     stylingSuggestions: string[];
   };
-  faceShape: {
+  // Face shape & Hijab framing architecture (NO hair/bangs analysis)
+  faceAndHijab: {
     estimatedCategory: FaceShapeCategory;
     explanation: string;
-    recommendedHairstyles: string[];
-    recommendedHaircuts: string[];
-    recommendedBangs: string[];
+    recommendedHijabStyles: string[];
+    recommendedHijabFabrics: string[];
+    recommendedInnerCaps: string[];
     recommendedGlasses: string[];
-    recommendedEarrings: string[];
+    recommendedHijabAccessories: string[];
     eyebrowRecommendations: string[];
   };
   makeup: {
@@ -236,8 +233,8 @@ export interface AnalysisDocument {
   previewTeaser?: {
     mainSeasonHint: string;
     undertoneDirection: string;
-    bodyProportionReady: boolean;
-    faceShapeReady: boolean;
+    faceAndHijabReady: boolean;
+    modestStyleReady: boolean;
     outfitCount: number;
     palettePreviewHexes: string[];
   };

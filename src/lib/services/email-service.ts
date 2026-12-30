@@ -78,7 +78,7 @@ export async function sendAnalysisCompletedEmail(params: {
   const html = wrapEmailLayout(
     'Analisis Gaya Personal Anda Telah Siap',
     `<p style="font-size:14px;line-height:1.7;color:#292929;">
-      Halo ${params.fullName}, mesin analisis AI PERSONA telah menyelesaikan pembacaan personal color, bentuk tubuh, bentuk wajah, makeup, dan 10+ kombinasi outfit Anda (arah musim warna: <strong>${params.seasonHint}</strong>).
+      Halo ${params.fullName}, mesin analisis AI PERSONA telah menyelesaikan pembacaan personal color, warna &amp; gaya hijab sesuai bentuk wajah, makeup, dan 10+ kombinasi outfit modest Anda (arah musim warna: <strong>${params.seasonHint}</strong>).
     </p>
     <p style="margin:24px 0;">
       <a href="${APP_URL}/checkout/${params.analysisId}" style="display:inline-block;background-color:#493A34;color:#F8F5F0;text-decoration:none;padding:12px 26px;border-radius:999px;font-size:13px;">Lihat Pratinjau &amp; Buka Laporan</a>

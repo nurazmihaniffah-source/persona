@@ -11,7 +11,7 @@ import {
 } from '@/lib/data/sample-report';
 import { ColorSwatchCard } from '@/components/ui/ColorSwatchCard';
 
-type TabKey = 'color' | 'body' | 'face' | 'makeup' | 'outfits';
+type TabKey = 'color' | 'faceHijab' | 'modest' | 'makeup' | 'outfits';
 
 export function SampleReportPreview() {
   const { t } = useLocale();
@@ -21,8 +21,8 @@ export function SampleReportPreview() {
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: 'color', label: t.sampleSection.tabs.color },
-    { key: 'body', label: t.sampleSection.tabs.body },
-    { key: 'face', label: t.sampleSection.tabs.face },
+    { key: 'faceHijab', label: t.sampleSection.tabs.faceHijab },
+    { key: 'modest', label: t.sampleSection.tabs.modest },
     { key: 'makeup', label: t.sampleSection.tabs.makeup },
     { key: 'outfits', label: t.sampleSection.tabs.outfits },
   ];
@@ -40,13 +40,11 @@ export function SampleReportPreview() {
           </p>
         </div>
 
-        {/* Dossier Frame */}
         <div className="surface-paper mt-14 overflow-hidden rounded-3xl">
-          {/* Editorial Dossier Header */}
           <div className="flex flex-col justify-between gap-6 border-b border-espresso/10 bg-espresso-deep px-6 py-7 text-ivory sm:flex-row sm:items-end sm:px-10">
             <div>
               <p className="text-[11px] tracking-[0.24em] text-nude uppercase">
-                PERSONA EDITORIAL DOSSIER · SAMPLE EDITION
+                PERSONA MODEST &amp; HIJAB DOSSIER · SAMPLE EDITION
               </p>
               <h3 className="mt-2 font-editorial text-3xl font-medium sm:text-4xl">
                 {SAMPLE_EDITORIAL_CLIENT.fullName} —{' '}
@@ -67,7 +65,6 @@ export function SampleReportPreview() {
             </div>
           </div>
 
-          {/* Navigation Tabs */}
           <div className="flex gap-2 overflow-x-auto border-b border-espresso/10 bg-ivory px-6 py-3 sm:px-10">
             {tabs.map((tab) => (
               <button
@@ -86,7 +83,6 @@ export function SampleReportPreview() {
             ))}
           </div>
 
-          {/* Active Tab Content */}
           <div className="p-6 sm:p-10">
             {activeTab === 'color' && (
               <div className="space-y-8">
@@ -135,7 +131,17 @@ export function SampleReportPreview() {
                 <div className="grid gap-6 border-t border-espresso/10 pt-6 md:grid-cols-2">
                   <div>
                     <p className="text-xs font-semibold tracking-wider text-espresso uppercase">
-                      Rekomendasi Perhiasan
+                      Rekomendasi Warna Hijab Terbaik
+                    </p>
+                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                      {data.personalColor.suggestedHijabColors.map((swatch) => (
+                        <ColorSwatchCard key={swatch.hex} swatch={swatch} compact />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold tracking-wider text-espresso uppercase">
+                      Bros Hijab &amp; Perhiasan Terbaik
                     </p>
                     <ul className="mt-3 space-y-2 text-sm text-charcoal/85">
                       {data.personalColor.bestJewelryColors.map((item) => (
@@ -146,64 +152,27 @@ export function SampleReportPreview() {
                       ))}
                     </ul>
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold tracking-wider text-espresso uppercase">
-                      Warna yang Sebaiknya Dihindari Dekat Wajah
-                    </p>
-                    <div className="mt-3 grid grid-cols-2 gap-2.5">
-                      {data.personalColor.colorsToAvoid.map((swatch) => (
-                        <div
-                          key={swatch.hex}
-                          className="flex items-center gap-2.5 rounded-xl border border-espresso/10 bg-ivory p-2.5"
-                        >
-                          <span
-                            className="h-7 w-7 shrink-0 rounded-lg border border-black/10"
-                            style={{ backgroundColor: swatch.hex }}
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-charcoal">
-                              {swatch.name}
-                            </p>
-                            <p className="font-mono text-[10px] text-muted">{swatch.hex}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               </div>
             )}
 
-            {activeTab === 'body' && (
+            {activeTab === 'faceHijab' && (
               <div className="grid gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-5">
-                  <p className="editorial-kicker">Estimasi Proporsi Tubuh</p>
+                  <p className="editorial-kicker">Estimasi Bentuk Wajah &amp; Bingkai Hijab</p>
                   <h4 className="mt-2 font-editorial text-3xl text-espresso">
-                    {data.bodyShape.estimatedCategory}
+                    {data.faceAndHijab.estimatedCategory}
                   </h4>
                   <p className="mt-3 text-sm leading-relaxed text-muted">
-                    {data.bodyShape.proportionsExplanation}
+                    {data.faceAndHijab.explanation}
                   </p>
-                  <div className="mt-6 rounded-2xl bg-ivory p-5">
-                    <p className="text-xs font-semibold tracking-wider text-espresso uppercase">
-                      Siluet Utama
-                    </p>
-                    <ul className="mt-3 space-y-2 text-sm text-charcoal/85">
-                      {data.bodyShape.recommendedSilhouettes.map((s) => (
-                        <li key={s} className="flex items-start gap-2">
-                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nude-deep" />
-                          <span>{s}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
                   {[
-                    { title: 'Atasan Terbaik', items: data.bodyShape.recommendedTops },
-                    { title: 'Bawahan & Rok', items: data.bodyShape.recommendedBottoms },
-                    { title: 'Dress & Terusan', items: data.bodyShape.recommendedDresses },
-                    { title: 'Blazer & Outer', items: data.bodyShape.recommendedJackets },
+                    { title: 'Gaya Lipatan Hijab', items: data.faceAndHijab.recommendedHijabStyles },
+                    { title: 'Bahan Hijab & Ciput', items: [...data.faceAndHijab.recommendedHijabFabrics.slice(0, 2), ...data.faceAndHijab.recommendedInnerCaps.slice(0, 1)] },
+                    { title: 'Bingkai Kacamata', items: data.faceAndHijab.recommendedGlasses },
+                    { title: 'Bros Hijab & Alis', items: [...data.faceAndHijab.recommendedHijabAccessories.slice(0, 2), ...data.faceAndHijab.eyebrowRecommendations.slice(0, 1)] },
                   ].map((group) => (
                     <div key={group.title} className="rounded-2xl border border-espresso/10 bg-ivory p-5">
                       <h5 className="font-editorial text-xl text-espresso">{group.title}</h5>
@@ -218,23 +187,36 @@ export function SampleReportPreview() {
               </div>
             )}
 
-            {activeTab === 'face' && (
+            {activeTab === 'modest' && (
               <div className="grid gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-5">
-                  <p className="editorial-kicker">Estimasi Bentuk Wajah</p>
+                  <p className="editorial-kicker">Panduan Busana Modest (Tanpa Foto Tubuh)</p>
                   <h4 className="mt-2 font-editorial text-3xl text-espresso">
-                    {data.faceShape.estimatedCategory}
+                    {data.modestWardrobeGuide.styleDirectionTitle}
                   </h4>
                   <p className="mt-3 text-sm leading-relaxed text-muted">
-                    {data.faceShape.explanation}
+                    {data.modestWardrobeGuide.proportionExplanation}
                   </p>
+                  <div className="mt-6 rounded-2xl bg-ivory p-5">
+                    <p className="text-xs font-semibold tracking-wider text-espresso uppercase">
+                      Siluet Modest Utama
+                    </p>
+                    <ul className="mt-3 space-y-2 text-sm text-charcoal/85">
+                      {data.modestWardrobeGuide.recommendedSilhouettes.map((s) => (
+                        <li key={s} className="flex items-start gap-2">
+                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-nude-deep" />
+                          <span>{s}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
                   {[
-                    { title: 'Gaya & Potongan Rambut', items: data.faceShape.recommendedHairstyles },
-                    { title: 'Rekomendasi Poni', items: data.faceShape.recommendedBangs },
-                    { title: 'Bingkai Kacamata', items: data.faceShape.recommendedGlasses },
-                    { title: 'Anting & Bentuk Alis', items: [...data.faceShape.recommendedEarrings.slice(0, 2), ...data.faceShape.eyebrowRecommendations.slice(0, 1)] },
+                    { title: 'Tunik & Blus Modest', items: data.modestWardrobeGuide.recommendedTopsAndTunics },
+                    { title: 'Celana & Rok Longgar', items: data.modestWardrobeGuide.recommendedBottomsAndSkirts },
+                    { title: 'Gamis & Dress Modest', items: data.modestWardrobeGuide.recommendedModestDresses },
+                    { title: 'Long Blazer & Outer', items: data.modestWardrobeGuide.recommendedOuterwear },
                   ].map((group) => (
                     <div key={group.title} className="rounded-2xl border border-espresso/10 bg-ivory p-5">
                       <h5 className="font-editorial text-xl text-espresso">{group.title}</h5>
@@ -313,10 +295,13 @@ export function SampleReportPreview() {
                     <h5 className="mt-2 font-editorial text-2xl text-espresso">{outfit.title}</h5>
                     <ul className="mt-3 space-y-1.5 text-xs text-charcoal/85">
                       <li>
-                        <strong className="text-espresso">Atasan:</strong> {outfit.top}
+                        <strong className="text-espresso">Hijab:</strong> {outfit.hijab}
                       </li>
                       <li>
-                        <strong className="text-espresso">Bawahan / Dress:</strong>{' '}
+                        <strong className="text-espresso">Atasan / Tunik:</strong> {outfit.top}
+                      </li>
+                      <li>
+                        <strong className="text-espresso">Bawahan / Gamis:</strong>{' '}
                         {outfit.bottomOrDress}
                       </li>
                       {outfit.outerwear && (
@@ -338,7 +323,6 @@ export function SampleReportPreview() {
             )}
           </div>
 
-          {/* Footer Bar inside Sample */}
           <div className="flex flex-col items-start justify-between gap-4 border-t border-espresso/10 bg-beige/60 px-6 py-5 sm:flex-row sm:items-center sm:px-10">
             <div className="flex items-start gap-2.5 text-xs text-espresso/85">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-espresso" />

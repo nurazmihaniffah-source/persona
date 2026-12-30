@@ -20,15 +20,15 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'PERSONA — Discover Your Colors. Define Your Style.',
+  title: 'PERSONA — AI Personal Color, Hijab & Modest Style Atelier',
   description:
-    'Platform analisis warna personal, bentuk tubuh, bentuk wajah, makeup, dan panduan fashion berbasis AI untuk menemukan keindahan alami Anda.',
+    'Platform analisis warna personal, warna & gaya hijab sesuai bentuk wajah, makeup, dan panduan modest fashion berbasis AI khusus wanita berhijab — cukup dari 1 foto wajah.',
   keywords: [
     'personal color analysis Indonesia',
-    'analisis warna personal AI',
-    'personal styling',
-    'body shape analysis',
-    'face shape analysis',
+    'analisis warna hijab AI',
+    'personal styling hijab',
+    'modest fashion Indonesia',
+    'face shape hijab style',
     'makeup color palette',
     'PERSONA',
   ],

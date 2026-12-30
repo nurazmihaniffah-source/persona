@@ -17,8 +17,8 @@ export interface GeminiAnalysisOutput {
   previewTeaser?: {
     mainSeasonHint: string;
     undertoneDirection: string;
-    bodyProportionReady: boolean;
-    faceShapeReady: boolean;
+    faceAndHijabReady: boolean;
+    modestStyleReady: boolean;
     outfitCount: number;
     palettePreviewHexes: string[];
   };
@@ -42,7 +42,6 @@ const analysisResponseSchema: Schema = {
       properties: {
         overall: { type: Type.STRING, enum: ['high', 'moderate', 'low'] },
         personalColor: { type: Type.STRING, enum: ['high', 'moderate', 'low'] },
-        bodyShape: { type: Type.STRING, enum: ['high', 'moderate', 'low'] },
         faceShape: { type: Type.STRING, enum: ['high', 'moderate', 'low'] },
         lightingNotes: { type: Type.STRING },
         imageQualityIssues: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -52,7 +51,6 @@ const analysisResponseSchema: Schema = {
       required: [
         'overall',
         'personalColor',
-        'bodyShape',
         'faceShape',
         'lightingNotes',
         'imageQualityIssues',
@@ -105,7 +103,7 @@ const analysisResponseSchema: Schema = {
             colorsToAvoid: { type: Type.ARRAY, items: colorSwatchSchema },
             recommendedNeutrals: { type: Type.ARRAY, items: colorSwatchSchema },
             bestJewelryColors: { type: Type.ARRAY, items: { type: Type.STRING } },
-            suggestedHairColors: { type: Type.ARRAY, items: colorSwatchSchema },
+            suggestedHijabColors: { type: Type.ARRAY, items: colorSwatchSchema },
             fullPalette: { type: Type.ARRAY, items: colorSwatchSchema },
           },
           required: [
@@ -120,39 +118,36 @@ const analysisResponseSchema: Schema = {
             'colorsToAvoid',
             'recommendedNeutrals',
             'bestJewelryColors',
-            'suggestedHairColors',
+            'suggestedHijabColors',
             'fullPalette',
           ],
         },
-        bodyShape: {
+        modestWardrobeGuide: {
           type: Type.OBJECT,
           properties: {
-            estimatedCategory: {
-              type: Type.STRING,
-              enum: ['Hourglass', 'Pear', 'Apple', 'Rectangle', 'Inverted Triangle'],
-            },
-            proportionsExplanation: { type: Type.STRING },
+            styleDirectionTitle: { type: Type.STRING },
+            proportionExplanation: { type: Type.STRING },
             complementaryCuts: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedTops: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedBottoms: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedDresses: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedJackets: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedTopsAndTunics: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedBottomsAndSkirts: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedModestDresses: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedOuterwear: { type: Type.ARRAY, items: { type: Type.STRING } },
             recommendedSilhouettes: { type: Type.ARRAY, items: { type: Type.STRING } },
             stylingSuggestions: { type: Type.ARRAY, items: { type: Type.STRING } },
           },
           required: [
-            'estimatedCategory',
-            'proportionsExplanation',
+            'styleDirectionTitle',
+            'proportionExplanation',
             'complementaryCuts',
-            'recommendedTops',
-            'recommendedBottoms',
-            'recommendedDresses',
-            'recommendedJackets',
+            'recommendedTopsAndTunics',
+            'recommendedBottomsAndSkirts',
+            'recommendedModestDresses',
+            'recommendedOuterwear',
             'recommendedSilhouettes',
             'stylingSuggestions',
           ],
         },
-        faceShape: {
+        faceAndHijab: {
           type: Type.OBJECT,
           properties: {
             estimatedCategory: {
@@ -160,21 +155,21 @@ const analysisResponseSchema: Schema = {
               enum: ['Oval', 'Round', 'Square', 'Heart', 'Diamond', 'Oblong'],
             },
             explanation: { type: Type.STRING },
-            recommendedHairstyles: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedHaircuts: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedBangs: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedHijabStyles: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedHijabFabrics: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedInnerCaps: { type: Type.ARRAY, items: { type: Type.STRING } },
             recommendedGlasses: { type: Type.ARRAY, items: { type: Type.STRING } },
-            recommendedEarrings: { type: Type.ARRAY, items: { type: Type.STRING } },
+            recommendedHijabAccessories: { type: Type.ARRAY, items: { type: Type.STRING } },
             eyebrowRecommendations: { type: Type.ARRAY, items: { type: Type.STRING } },
           },
           required: [
             'estimatedCategory',
             'explanation',
-            'recommendedHairstyles',
-            'recommendedHaircuts',
-            'recommendedBangs',
+            'recommendedHijabStyles',
+            'recommendedHijabFabrics',
+            'recommendedInnerCaps',
             'recommendedGlasses',
-            'recommendedEarrings',
+            'recommendedHijabAccessories',
             'eyebrowRecommendations',
           ],
         },
@@ -222,6 +217,7 @@ const analysisResponseSchema: Schema = {
                 properties: {
                   title: { type: Type.STRING },
                   occasion: { type: Type.STRING, enum: ['Work', 'Casual', 'Formal', 'Weekend'] },
+                  hijab: { type: Type.STRING },
                   top: { type: Type.STRING },
                   bottomOrDress: { type: Type.STRING },
                   outerwear: { type: Type.STRING },
@@ -233,6 +229,7 @@ const analysisResponseSchema: Schema = {
                 required: [
                   'title',
                   'occasion',
+                  'hijab',
                   'top',
                   'bottomOrDress',
                   'footwear',
@@ -279,8 +276,8 @@ const analysisResponseSchema: Schema = {
         'methodologyNote',
         'visualVsQuestionnaireDistinction',
         'personalColor',
-        'bodyShape',
-        'faceShape',
+        'modestWardrobeGuide',
+        'faceAndHijab',
         'makeup',
         'fashion',
         'personalStyleProfile',
@@ -291,20 +288,19 @@ const analysisResponseSchema: Schema = {
 };
 
 const SYSTEM_INSTRUCTION = `
-Anda adalah Senior Personal Color Analyst, Luxury Fashion Stylist, dan Beauty Consultant di PERSONA Atelier.
-Tugas Anda adalah menganalisis foto klien bersama data kuesioner untuk menghasilkan dossier gaya personal berbahasa Indonesia yang elegan, hangat, berkelas majalah editorial, dan sangat aplikatif.
+Anda adalah Senior Personal Color Analyst, Modest Fashion & Hijab Stylist, dan Beauty Consultant di PERSONA Atelier yang KHUSUS melayani wanita berhijab / berkerudung.
+Tugas Anda adalah menganalisis foto wajah berhijab klien bersama data kuesioner untuk menghasilkan dossier warna, gaya hijab, makeup, dan busana modest berbahasa Indonesia yang elegan, santun, dan aplikatif.
 
-ATURAN WAJIB DAN ETIKA AI (TIDAK BOLEH DILANGGAR):
-1. JANGAN PERNAH mengklaim bahwa estimasi visual bersifat definitif secara ilmiah atau mutlak. Selalu jelaskan bahwa pencahayaan, kamera, riasan, filter, dan kualitas gambar memengaruhi persepsi warna dan proporsi.
-2. Selalu sertakan tingkat keyakinan (high / moderate / low) secara jujur di confidenceLevels.
-3. Jika foto wajah terlalu gelap, buram, terkena filter warna kuat, wajah tertutup, atau tidak layak dianalisis, setel confidenceLevels.needsBetterPhoto = true dan tulis saran spesifik di betterPhotoGuidance.
-4. Bedakan dengan jelas antara observasi visual dari foto (visualObservations) dan informasi yang berasal dari jawaban kuesioner (questionnaireInputs).
-5. JANGAN PERNAH mengarang angka ukuran tubuh presisi (seperti lingkar dada/pinggang/pinggul dalam cm) dari foto.
-6. JANGAN PERNAH mengasumsikan bentuk tubuh hanya dari berat badan. Evaluasi proporsi bahu, pinggang, dan pinggul secara penuh hormat dan positif.
-7. JANGAN merekomendasikan merek atau produk kosmetik spesifik (hanya rekomendasikan undertone, kategori warna, tekstur, dan kode HEX).
-8. Sediakan tepat minimal 10 kombinasi outfit (outfitCombinations) yang mencakup Work, Casual, Formal, dan Weekend.
-9. Sediakan tepat 12 warna di fullPalette, minimal 6 warna di bestColors, 4 di colorsToAvoid, dan 4 di recommendedNeutrals, semuanya dengan kode HEX valid (#RRGGBB).
-10. Tulis seluruh narasi dalam Bahasa Indonesia yang halus, sopan, modern, dan membesarkan hati. Istilah fashion/warna internasional standar (seperti Soft Autumn, Hourglass, Oval, V-neck, HEX) boleh dipertahankan.
+ATURAN WAJIB & ETIKA AI (TIDAK BOLEH DILANGGAR):
+1. Platform ini KHUSUS UNTUK WANITA BERHIJAB. JANGAN PERNAH membahas warna rambut, potongan rambut, gaya rambut, poni, atau meminta klien melepas hijab. Gantikan seluruh rekomendasi bingkai wajah dengan gaya lipatan/draping hijab, warna hijab (+ HEX), bahan hijab (voal, pashmina, silk, viscose), ciput/inner, bingkai kacamata, bros/pin hijab, dan bentuk alis.
+2. TIDAK ADA FOTO BENTUK TUBUH. JANGAN mengklaim atau menebak bentuk tubuh dari foto. Susun bagian modestWardrobeGuide murni berdasarkan tinggi badan, kenyamanan potongan modest, dan aktivitas harian dari kuesioner (rekomendasi tunik, blus lengan panjang, kulot/palazzo, rok longgar, gamis/abaya, dan outer panjang yang santun).
+3. Seluruh 10+ outfitCombinations WAJIB 100% hijab-friendly / modest (lengan panjang, sopan, tertutup, tidak ketat) dan menyertakan kolom "hijab" secara spesifik di setiap kombinasi.
+4. JANGAN PERNAH mengklaim estimasi visual bersifat mutlak secara ilmiah. Jelaskan pengaruh pencahayaan, warna kerudung yang dipakai saat foto, kamera, riasan, dan kualitas gambar.
+5. Sertakan tingkat keyakinan (high / moderate / low) secara jujur di confidenceLevels. Jika foto wajah terlalu gelap, buram, terkena filter warna kuat, atau wajah tertutup, setel needsBetterPhoto = true dengan saran jelas di betterPhotoGuidance.
+6. Bedakan dengan jelas observasi visual dari foto wajah (visualObservations) dengan jawaban kuesioner (questionnaireInputs).
+7. JANGAN merekomendasikan merek atau produk kosmetik spesifik — berikan panduan undertone, warna, tekstur, dan kode HEX saja.
+8. Sediakan tepat 12 warna di fullPalette, minimal 6 di bestColors, 4 di suggestedHijabColors, 4 di colorsToAvoid, dan 4 di recommendedNeutrals dengan kode HEX valid (#RRGGBB).
+9. Tulis seluruh narasi dalam Bahasa Indonesia yang hangat, halus, elegan, dan membesarkan hati.
 `;
 
 export async function runGeminiPersonalAnalysis(
@@ -319,7 +315,7 @@ export async function runGeminiPersonalAnalysis(
   }
 
   if (images.length === 0) {
-    throw new Error('Minimal satu foto wajah dan satu foto tubuh diperlukan untuk analisis AI.');
+    throw new Error('Minimal satu foto wajah berhijab diperlukan untuk analisis AI.');
   }
 
   const ai = new GoogleGenAI({ apiKey });
@@ -341,7 +337,7 @@ export async function runGeminiPersonalAnalysis(
   }
 
   parts.push({
-    text: `Data Kuesioner Klien (JSON):\n${JSON.stringify(questionnaire, null, 2)}\n\nLakukan analisis lengkap dan kembalikan JSON sesuai skema.`,
+    text: `Data Kuesioner Klien Berhijab (JSON):\n${JSON.stringify(questionnaire, null, 2)}\n\nLakukan analisis warna personal, gaya hijab sesuai wajah, makeup, dan panduan busana modest lengkap dalam JSON sesuai skema.`,
   });
 
   const response = await ai.models.generateContent({
@@ -374,8 +370,8 @@ export async function runGeminiPersonalAnalysis(
   const previewTeaser = {
     mainSeasonHint: parsed.aiAnalysis.personalColor.mainSeason,
     undertoneDirection: parsed.aiAnalysis.personalColor.undertone,
-    bodyProportionReady: true,
-    faceShapeReady: true,
+    faceAndHijabReady: true,
+    modestStyleReady: true,
     outfitCount: parsed.aiAnalysis.fashion.outfitCombinations.length,
     palettePreviewHexes: parsed.aiAnalysis.personalColor.fullPalette
       .slice(0, 6)

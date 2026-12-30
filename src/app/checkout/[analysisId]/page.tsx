@@ -27,8 +27,8 @@ interface PreviewState {
   previewTeaser?: {
     mainSeasonHint: string;
     undertoneDirection: string;
-    bodyProportionReady: boolean;
-    faceShapeReady: boolean;
+    faceAndHijabReady: boolean;
+    modestStyleReady: boolean;
     outfitCount: number;
     palettePreviewHexes: string[];
   };

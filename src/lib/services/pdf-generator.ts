@@ -22,7 +22,6 @@ const BRAND = {
 };
 
 function sanitizeText(str: string): string {
-  // pdf-lib StandardFonts (WinAnsi) safely supports Latin-1 characters
   return str
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
@@ -54,8 +53,7 @@ function drawPageBackdrop(page: PDFPage, serif: PDFFont, sans: PDFFont, pageNum:
   const { width, height } = page.getSize();
   page.drawRectangle({ x: 0, y: 0, width, height, color: BRAND.ivory });
 
-  // Editorial header line
-  page.drawText('PERSONA  |  PERSONAL COLOR & STYLE DOSSIER', {
+  page.drawText('PERSONA  |  PERSONAL COLOR, HIJAB & MODEST STYLE DOSSIER', {
     x: 48,
     y: height - 36,
     size: 7.5,
@@ -69,7 +67,6 @@ function drawPageBackdrop(page: PDFPage, serif: PDFFont, sans: PDFFont, pageNum:
     color: BRAND.nude,
   });
 
-  // Footer
   page.drawLine({
     start: { x: 48, y: 42 },
     end: { x: width - 48, y: 42 },
@@ -158,7 +155,7 @@ export async function generatePersonaPdfReport(params: {
   const { clientName, analysisDate, packageName, analysis, confidence } = params;
 
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle(`PERSONA Style Dossier - ${sanitizeText(clientName)}`);
+  pdfDoc.setTitle(`PERSONA Hijab & Modest Style Dossier - ${sanitizeText(clientName)}`);
   pdfDoc.setAuthor('PERSONA Atelier');
 
   const serif = await pdfDoc.embedFont(StandardFonts.TimesRoman);
@@ -174,7 +171,6 @@ export async function generatePersonaPdfReport(params: {
   const { width, height } = cover.getSize();
   cover.drawRectangle({ x: 0, y: 0, width, height, color: BRAND.espressoDeep });
 
-  // Inner warm ivory editorial card
   cover.drawRectangle({
     x: 42,
     y: 42,
@@ -205,7 +201,7 @@ export async function generatePersonaPdfReport(params: {
     color: BRAND.nude,
   });
 
-  cover.drawText('LAPORAN ANALISIS WARNA & GAYA PERSONAL', {
+  cover.drawText('LAPORAN WARNA PERSONAL, HIJAB & MODEST STYLE', {
     x: 74,
     y: height - 230,
     size: 9.5,
@@ -227,7 +223,6 @@ export async function generatePersonaPdfReport(params: {
     color: BRAND.muted,
   });
 
-  // Palette ribbon on cover
   const ribbonSwatches = analysis.personalColor.fullPalette.slice(0, 8);
   const ribbonW = (width - 148) / ribbonSwatches.length;
   ribbonSwatches.forEach((sw, i) => {
@@ -240,7 +235,6 @@ export async function generatePersonaPdfReport(params: {
     });
   });
 
-  // Archetype & Intro block
   cover.drawText(sanitizeText(analysis.personalStyleProfile.archetypeTitle), {
     x: 74,
     y: height - 435,
@@ -255,7 +249,6 @@ export async function generatePersonaPdfReport(params: {
     introY -= 16;
   }
 
-  // Metadata Box
   cover.drawRectangle({
     x: 74,
     y: 120,
@@ -288,7 +281,7 @@ export async function generatePersonaPdfReport(params: {
     }
   );
   cover.drawText(
-    'Catatan: Hasil adalah panduan gaya personal berbasis AI; pencahayaan dan kamera memengaruhi estimasi visual.',
+    'Catatan: Analisis wajah berhijab & kuesioner modest (tanpa foto tubuh dan tanpa analisis rambut).',
     {
       x: 90,
       y: 134,
@@ -298,12 +291,12 @@ export async function generatePersonaPdfReport(params: {
     }
   );
 
-  // ===================== PAGE 2: PERSONAL COLOR & PALETTE =====================
+  // ===================== PAGE 2: PERSONAL COLOR & HIJAB PALETTE =====================
   const page2 = pdfDoc.addPage(A4);
   drawPageBackdrop(page2, serifItalic, sans, 2);
 
   let y = height - 80;
-  page2.drawText('01. ANALISIS WARNA PERSONAL', {
+  page2.drawText('01. ANALISIS WARNA PERSONAL & PALET HIJAB', {
     x: 48,
     y,
     size: 9,
@@ -340,7 +333,7 @@ export async function generatePersonaPdfReport(params: {
   y = drawSwatchRow(page2, analysis.personalColor.fullPalette.slice(0, 12), 48, y, sans, 4);
 
   y -= 8;
-  page2.drawText('WARNA NETRAL ANDALAN', {
+  page2.drawText('REKOMENDASI WARNA HIJAB TERBAIK', {
     x: 48,
     y,
     size: 8.5,
@@ -348,10 +341,10 @@ export async function generatePersonaPdfReport(params: {
     color: BRAND.espresso,
   });
   y -= 12;
-  y = drawSwatchRow(page2, analysis.personalColor.recommendedNeutrals.slice(0, 4), 48, y, sans, 4);
+  y = drawSwatchRow(page2, analysis.personalColor.suggestedHijabColors.slice(0, 4), 48, y, sans, 4);
 
   y -= 8;
-  page2.drawText('WARNA YANG SEBAIKNYA DIHINDARI DEKAT WAJAH', {
+  page2.drawText('WARNA HIJAB / BUSANA YANG SEBAIKNYA DIHINDARI DEKAT WAJAH', {
     x: 48,
     y,
     size: 8.5,
@@ -362,7 +355,7 @@ export async function generatePersonaPdfReport(params: {
   y = drawSwatchRow(page2, analysis.personalColor.colorsToAvoid.slice(0, 4), 48, y, sans, 4);
 
   y -= 10;
-  page2.drawText('PERHIASAN & WARNA RAMBUT TERBAIK', {
+  page2.drawText('BROS HIJAB & LOGAM PERHIASAN TERBAIK', {
     x: 48,
     y,
     size: 8.5,
@@ -370,18 +363,18 @@ export async function generatePersonaPdfReport(params: {
     color: BRAND.espresso,
   });
   y -= 15;
-  const jewelryLine = `Perhiasan: ${analysis.personalColor.bestJewelryColors.join(', ')}`;
+  const jewelryLine = `Perhiasan & Bros: ${analysis.personalColor.bestJewelryColors.join(', ')}`;
   for (const line of wrapText(jewelryLine, sans, 9, width - 96)) {
     page2.drawText(line, { x: 48, y, size: 9, font: sans, color: BRAND.charcoal });
     y -= 13;
   }
 
-  // ===================== PAGE 3: BODY & FACE ARCHITECTURE =====================
+  // ===================== PAGE 3: FACE & HIJAB STYLING + MODEST WARDROBE =====================
   const page3 = pdfDoc.addPage(A4);
   drawPageBackdrop(page3, serifItalic, sans, 3);
 
   y = height - 80;
-  page3.drawText('02. ANALISIS BENTUK TUBUH & PROPORSI', {
+  page3.drawText('02. BENTUK WAJAH & PANDUAN GAYA HIJAB', {
     x: 48,
     y,
     size: 9,
@@ -389,7 +382,7 @@ export async function generatePersonaPdfReport(params: {
     color: BRAND.muted,
   });
   y -= 24;
-  page3.drawText(`Estimasi Kategori: ${sanitizeText(analysis.bodyShape.estimatedCategory)}`, {
+  page3.drawText(`Estimasi Struktur Wajah: ${sanitizeText(analysis.faceAndHijab.estimatedCategory)}`, {
     x: 48,
     y,
     size: 19,
@@ -398,20 +391,19 @@ export async function generatePersonaPdfReport(params: {
   });
   y -= 18;
 
-  for (const line of wrapText(analysis.bodyShape.proportionsExplanation, sans, 9.5, width - 96)) {
+  for (const line of wrapText(analysis.faceAndHijab.explanation, sans, 9.5, width - 96)) {
     page3.drawText(line, { x: 48, y, size: 9.5, font: sans, color: BRAND.charcoal });
     y -= 14;
   }
 
-  const bodyGroups = [
-    { label: 'Atasan Terbaik', list: analysis.bodyShape.recommendedTops },
-    { label: 'Bawahan & Rok', list: analysis.bodyShape.recommendedBottoms },
-    { label: 'Dress & Terusan', list: analysis.bodyShape.recommendedDresses },
-    { label: 'Jaket & Blazer', list: analysis.bodyShape.recommendedJackets },
+  const hijabGroups = [
+    { label: 'Gaya Lipatan & Draping Hijab', list: analysis.faceAndHijab.recommendedHijabStyles },
+    { label: 'Bahan Hijab & Ciput / Inner', list: [...analysis.faceAndHijab.recommendedHijabFabrics.slice(0, 2), ...analysis.faceAndHijab.recommendedInnerCaps.slice(0, 1)] },
+    { label: 'Bingkai Kacamata, Bros & Alis', list: [...analysis.faceAndHijab.recommendedGlasses.slice(0, 1), ...analysis.faceAndHijab.recommendedHijabAccessories.slice(0, 1), ...analysis.faceAndHijab.eyebrowRecommendations.slice(0, 1)] },
   ];
 
-  y -= 8;
-  for (const g of bodyGroups) {
+  y -= 6;
+  for (const g of hijabGroups) {
     page3.drawText(g.label.toUpperCase(), {
       x: 48,
       y,
@@ -420,7 +412,7 @@ export async function generatePersonaPdfReport(params: {
       color: BRAND.espresso,
     });
     y -= 13;
-    for (const item of g.list.slice(0, 2)) {
+    for (const item of g.list.slice(0, 3)) {
       for (const line of wrapText(`- ${item}`, sans, 8.8, width - 104)) {
         page3.drawText(line, { x: 54, y, size: 8.8, font: sans, color: BRAND.charcoal });
         y -= 12.5;
@@ -429,7 +421,7 @@ export async function generatePersonaPdfReport(params: {
     y -= 5;
   }
 
-  y -= 12;
+  y -= 10;
   page3.drawLine({
     start: { x: 48, y },
     end: { x: width - 48, y },
@@ -438,7 +430,7 @@ export async function generatePersonaPdfReport(params: {
   });
   y -= 22;
 
-  page3.drawText('03. ANALISIS BENTUK WAJAH & HAIR STYLING', {
+  page3.drawText('03. PANDUAN BUSANA MODEST & SILUET (BERBASIS KUESIONER)', {
     x: 48,
     y,
     size: 9,
@@ -446,31 +438,30 @@ export async function generatePersonaPdfReport(params: {
     color: BRAND.muted,
   });
   y -= 22;
-  page3.drawText(`Estimasi Wajah: ${sanitizeText(analysis.faceShape.estimatedCategory)}`, {
+  page3.drawText(sanitizeText(analysis.modestWardrobeGuide.styleDirectionTitle).slice(0, 56), {
     x: 48,
     y,
-    size: 19,
+    size: 16,
     font: serifBold,
     color: BRAND.espresso,
   });
-  y -= 18;
-  for (const line of wrapText(analysis.faceShape.explanation, sans, 9.5, width - 96)) {
-    page3.drawText(line, { x: 48, y, size: 9.5, font: sans, color: BRAND.charcoal });
-    y -= 14;
+  y -= 17;
+  for (const line of wrapText(analysis.modestWardrobeGuide.proportionExplanation, sans, 9, width - 96)) {
+    page3.drawText(line, { x: 48, y, size: 9, font: sans, color: BRAND.charcoal });
+    y -= 13;
   }
 
-  const faceLines = [
-    `Gaya Rambut: ${analysis.faceShape.recommendedHairstyles.slice(0, 2).join('; ')}`,
-    `Rekomendasi Poni: ${analysis.faceShape.recommendedBangs.slice(0, 2).join('; ')}`,
-    `Bingkai Kacamata: ${analysis.faceShape.recommendedGlasses.slice(0, 2).join('; ')}`,
-    `Anting & Alis: ${analysis.faceShape.recommendedEarrings.slice(0, 2).join('; ')} | ${analysis.faceShape.eyebrowRecommendations[0] || ''}`,
+  const modestLines = [
+    `Tunik & Atasan: ${analysis.modestWardrobeGuide.recommendedTopsAndTunics.slice(0, 2).join('; ')}`,
+    `Celana & Rok Longgar: ${analysis.modestWardrobeGuide.recommendedBottomsAndSkirts.slice(0, 2).join('; ')}`,
+    `Gamis & Outer Modest: ${analysis.modestWardrobeGuide.recommendedModestDresses[0] || ''} | ${analysis.modestWardrobeGuide.recommendedOuterwear[0] || ''}`,
   ];
   y -= 6;
-  for (const fl of faceLines) {
-    for (const line of wrapText(fl, sans, 8.8, width - 96)) {
-      if (y < 68) break;
-      page3.drawText(line, { x: 48, y, size: 8.8, font: sans, color: BRAND.charcoal });
-      y -= 13;
+  for (const ml of modestLines) {
+    for (const line of wrapText(ml, sans, 8.6, width - 96)) {
+      if (y < 64) break;
+      page3.drawText(line, { x: 48, y, size: 8.6, font: sans, color: BRAND.charcoal });
+      y -= 12.5;
     }
     y -= 4;
   }
@@ -564,32 +555,12 @@ export async function generatePersonaPdfReport(params: {
     y -= 13.5;
   }
 
-  y -= 10;
-  page4.drawText('KONTUR & EYELINER', {
-    x: 48,
-    y,
-    size: 8.5,
-    font: sansBold,
-    color: BRAND.espresso,
-  });
-  y -= 14;
-  for (const line of wrapText(
-    `${analysis.makeup.contourRecommendations} ${analysis.makeup.eyelinerSuggestions.join(' ')}`,
-    sans,
-    9,
-    width - 96
-  )) {
-    if (y < 60) break;
-    page4.drawText(line, { x: 48, y, size: 9, font: sans, color: BRAND.charcoal });
-    y -= 13;
-  }
-
-  // ===================== PAGE 5: 10 OUTFIT COMBINATIONS & STYLE PROFILE =====================
+  // ===================== PAGE 5: 10 MODEST & HIJAB OUTFIT COMBINATIONS =====================
   const page5 = pdfDoc.addPage(A4);
   drawPageBackdrop(page5, serifItalic, sans, 5);
 
   y = height - 80;
-  page5.drawText('05. KOMBINASI OUTFIT & IDENTITAS GAYA PERSONAL', {
+  page5.drawText('05. KOMBINASI OUTFIT HIJAB & IDENTITAS GAYA MODEST', {
     x: 48,
     y,
     size: 9,
@@ -611,7 +582,7 @@ export async function generatePersonaPdfReport(params: {
   }
 
   y -= 10;
-  page5.drawText('10 KOMBINASI OUTFIT TERKURASI', {
+  page5.drawText('10 KOMBINASI OUTFIT MODEST & HIJAB TERKURASI', {
     x: 48,
     y,
     size: 8.5,
@@ -624,7 +595,7 @@ export async function generatePersonaPdfReport(params: {
   let pageCount = 5;
 
   for (const [idx, outfit] of analysis.fashion.outfitCombinations.slice(0, 10).entries()) {
-    if (y < 115) {
+    if (y < 120) {
       pageCount += 1;
       currentPage = pdfDoc.addPage(A4);
       drawPageBackdrop(currentPage, serifItalic, sans, pageCount);
@@ -642,7 +613,6 @@ export async function generatePersonaPdfReport(params: {
       }
     );
 
-    // Draw mini palette swatches for the outfit
     outfit.paletteHexes.slice(0, 4).forEach((hex, sIdx) => {
       currentPage.drawRectangle({
         x: width - 48 - (4 - sIdx) * 14,
@@ -654,9 +624,9 @@ export async function generatePersonaPdfReport(params: {
     });
 
     y -= 13;
-    const recipe = `${outfit.top} + ${outfit.bottomOrDress}${outfit.outerwear ? ` + ${outfit.outerwear}` : ''} | ${outfit.footwear}`;
-    for (const line of wrapText(recipe, sans, 8.5, width - 96)) {
-      currentPage.drawText(line, { x: 56, y, size: 8.5, font: sans, color: BRAND.charcoal });
+    const recipe = `Hijab: ${outfit.hijab} | ${outfit.top} + ${outfit.bottomOrDress}${outfit.outerwear ? ` + ${outfit.outerwear}` : ''} | ${outfit.footwear}`;
+    for (const line of wrapText(recipe, sans, 8.4, width - 96)) {
+      currentPage.drawText(line, { x: 56, y, size: 8.4, font: sans, color: BRAND.charcoal });
       y -= 12;
     }
     y -= 6;

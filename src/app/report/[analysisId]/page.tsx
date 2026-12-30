@@ -158,7 +158,7 @@ function PersonalReportContent({
           <h1 className="mt-4 font-editorial text-4xl text-espresso">Laporan Masih Terkunci</h1>
           <p className="mt-3 text-sm text-muted">
             Selesaikan pembayaran terverifikasi untuk membuka seluruh 12 bagian analisis warna,
-            bentuk tubuh, wajah, makeup, 10+ kombinasi outfit, dan unduhan PDF.
+            warna &amp; gaya hijab, wajah, makeup, 10+ kombinasi outfit modest, dan unduhan PDF.
           </p>
           <Link
             href={`/checkout/${analysisId}`}
@@ -405,10 +405,10 @@ function PersonalReportContent({
             </div>
           </div>
 
-          {/* Jewelry & Hair Colors */}
+          {/* Jewelry & Hijab Colors */}
           <div className="mt-10 grid gap-8 border-t border-espresso/10 pt-8 lg:grid-cols-2">
             <div className="rounded-2xl bg-ivory p-6">
-              <h3 className="font-editorial text-2xl text-espresso">Logam &amp; Perhiasan Terbaik</h3>
+              <h3 className="font-editorial text-2xl text-espresso">Bros Hijab &amp; Perhiasan Terbaik</h3>
               <ul className="mt-3 space-y-2 text-sm text-charcoal/85">
                 {ai.personalColor.bestJewelryColors.map((j) => (
                   <li key={j} className="flex items-start gap-2">
@@ -419,9 +419,9 @@ function PersonalReportContent({
               </ul>
             </div>
             <div>
-              <h3 className="font-editorial text-2xl text-espresso mb-3">Saran Warna Rambut</h3>
-              <div className="grid grid-cols-3 gap-3">
-                {ai.personalColor.suggestedHairColors.map((sw) => (
+              <h3 className="font-editorial text-2xl text-espresso mb-3">Rekomendasi Warna Hijab Terbaik</h3>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {ai.personalColor.suggestedHijabColors.map((sw) => (
                   <ColorSwatchCard key={`${sw.name}-${sw.hex}`} swatch={sw} />
                 ))}
               </div>
@@ -429,22 +429,22 @@ function PersonalReportContent({
           </div>
         </section>
 
-        {/* ================= 6 & 7. BODY SHAPE & FASHION DIRECTION ================= */}
+        {/* ================= 6 & 7. MODEST WARDROBE GUIDE & FASHION DIRECTION ================= */}
         <section className="surface-paper mt-10 rounded-[2rem] p-8 sm:p-10">
-          <p className="editorial-kicker">06 – 07 · BENTUK TUBUH &amp; PANDUAN FASHION</p>
+          <p className="editorial-kicker">06 – 07 · PANDUAN BUSANA MODEST &amp; SILUET (TANPA FOTO TUBUH)</p>
           <h2 className="mt-2 font-editorial text-3xl text-espresso sm:text-4xl">
-            Estimasi Proporsi: {ai.bodyShape.estimatedCategory}
+            {ai.modestWardrobeGuide.styleDirectionTitle}
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            {ai.bodyShape.proportionsExplanation}
+            {ai.modestWardrobeGuide.proportionExplanation}
           </p>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
             {[
-              { title: 'Rekomendasi Atasan', items: ai.bodyShape.recommendedTops },
-              { title: 'Rekomendasi Bawahan & Rok', items: ai.bodyShape.recommendedBottoms },
-              { title: 'Rekomendasi Dress', items: ai.bodyShape.recommendedDresses },
-              { title: 'Rekomendasi Jaket & Blazer', items: ai.bodyShape.recommendedJackets },
+              { title: 'Rekomendasi Tunik & Blus Modest', items: ai.modestWardrobeGuide.recommendedTopsAndTunics },
+              { title: 'Rekomendasi Celana & Rok Longgar', items: ai.modestWardrobeGuide.recommendedBottomsAndSkirts },
+              { title: 'Rekomendasi Gamis & Dress Modest', items: ai.modestWardrobeGuide.recommendedModestDresses },
+              { title: 'Rekomendasi Long Blazer & Outer', items: ai.modestWardrobeGuide.recommendedOuterwear },
             ].map((block) => (
               <div key={block.title} className="rounded-2xl border border-espresso/10 bg-ivory p-6">
                 <h3 className="font-editorial text-2xl text-espresso">{block.title}</h3>
@@ -459,7 +459,7 @@ function PersonalReportContent({
 
           <div className="mt-8 grid gap-5 border-t border-espresso/10 pt-8 md:grid-cols-3">
             <div className="rounded-2xl bg-ivory p-5">
-              <h3 className="font-editorial text-xl text-espresso">Karakter Bahan Kain</h3>
+              <h3 className="font-editorial text-xl text-espresso">Karakter Bahan Kain &amp; Hijab</h3>
               <ul className="mt-2.5 space-y-1.5 text-xs text-muted">
                 {ai.fashion.fabricCharacteristics.map((f) => (
                   <li key={f}>• {f}</li>
@@ -477,7 +477,7 @@ function PersonalReportContent({
             <div className="rounded-2xl bg-ivory p-5">
               <h3 className="font-editorial text-xl text-espresso">Aksesori &amp; Styling</h3>
               <ul className="mt-2.5 space-y-1.5 text-xs text-muted">
-                {[...ai.fashion.recommendedAccessories, ...ai.bodyShape.stylingSuggestions.slice(0, 1)].map(
+                {[...ai.fashion.recommendedAccessories, ...ai.modestWardrobeGuide.stylingSuggestions.slice(0, 1)].map(
                   (a) => (
                     <li key={a}>• {a}</li>
                   )
@@ -487,22 +487,22 @@ function PersonalReportContent({
           </div>
         </section>
 
-        {/* ================= 8 & 9. FACE SHAPE & HAIRSTYLE ================= */}
+        {/* ================= 8 & 9. FACE SHAPE & HIJAB STYLING ================= */}
         <section className="surface-paper mt-10 rounded-[2rem] p-8 sm:p-10">
-          <p className="editorial-kicker">08 – 09 · BENTUK WAJAH &amp; GAYA RAMBUT</p>
+          <p className="editorial-kicker">08 – 09 · BENTUK WAJAH &amp; PANDUAN GAYA HIJAB</p>
           <h2 className="mt-2 font-editorial text-3xl text-espresso sm:text-4xl">
-            Estimasi Wajah: {ai.faceShape.estimatedCategory}
+            Estimasi Wajah: {ai.faceAndHijab.estimatedCategory}
           </h2>
-          <p className="mt-4 text-sm leading-relaxed text-muted">{ai.faceShape.explanation}</p>
+          <p className="mt-4 text-sm leading-relaxed text-muted">{ai.faceAndHijab.explanation}</p>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { title: 'Gaya Rambut', items: ai.faceShape.recommendedHairstyles },
-              { title: 'Potongan Rambut', items: ai.faceShape.recommendedHaircuts },
-              { title: 'Rekomendasi Poni', items: ai.faceShape.recommendedBangs },
-              { title: 'Bingkai Kacamata', items: ai.faceShape.recommendedGlasses },
-              { title: 'Anting Pelengkap', items: ai.faceShape.recommendedEarrings },
-              { title: 'Bentuk Alis', items: ai.faceShape.eyebrowRecommendations },
+              { title: 'Gaya Lipatan & Draping Hijab', items: ai.faceAndHijab.recommendedHijabStyles },
+              { title: 'Bahan Hijab Terbaik', items: ai.faceAndHijab.recommendedHijabFabrics },
+              { title: 'Ciput / Inner Hijab', items: ai.faceAndHijab.recommendedInnerCaps },
+              { title: 'Bingkai Kacamata', items: ai.faceAndHijab.recommendedGlasses },
+              { title: 'Bros & Aksesori Hijab', items: ai.faceAndHijab.recommendedHijabAccessories },
+              { title: 'Bentuk Alis', items: ai.faceAndHijab.eyebrowRecommendations },
             ].map((card) => (
               <div key={card.title} className="rounded-2xl border border-espresso/10 bg-ivory p-5">
                 <h3 className="font-editorial text-xl text-espresso">{card.title}</h3>
@@ -594,9 +594,9 @@ function PersonalReportContent({
         <section className="surface-paper mt-10 rounded-[2rem] p-8 sm:p-10">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="editorial-kicker">11 · LOOKBOOK OUTFIT PERSONAL</p>
+              <p className="editorial-kicker">11 · LOOKBOOK OUTFIT MODEST &amp; HIJAB</p>
               <h2 className="mt-2 font-editorial text-3xl text-espresso sm:text-4xl">
-                {ai.fashion.outfitCombinations.length} Kombinasi Outfit Siap Pakai
+                {ai.fashion.outfitCombinations.length} Kombinasi Outfit Hijab Siap Pakai
               </h2>
             </div>
             <div className="flex flex-wrap gap-1.5 no-print">
@@ -641,10 +641,13 @@ function PersonalReportContent({
                 <h3 className="mt-2 font-editorial text-2xl text-espresso">{outfit.title}</h3>
                 <ul className="mt-3 space-y-1.5 text-xs text-charcoal/85">
                   <li>
-                    <strong className="text-espresso">Atasan:</strong> {outfit.top}
+                    <strong className="text-espresso">Hijab:</strong> {outfit.hijab}
                   </li>
                   <li>
-                    <strong className="text-espresso">Bawahan / Dress:</strong>{' '}
+                    <strong className="text-espresso">Atasan / Tunik:</strong> {outfit.top}
+                  </li>
+                  <li>
+                    <strong className="text-espresso">Bawahan / Gamis:</strong>{' '}
                     {outfit.bottomOrDress}
                   </li>
                   {outfit.outerwear && (

@@ -85,7 +85,7 @@ export default function AdminDashboardPage() {
   // CMS Content form
   const [heroHeadlineId, setHeroHeadlineId] = useState('Discover the Colors That Make You Shine.');
   const [heroSubheadlineId, setHeroSubheadlineId] = useState(
-    'Pahami keunikan kecantikan Anda melalui analisis personal color, bentuk tubuh, bentuk wajah, makeup, dan panduan fashion berbasis AI.'
+    'Dirancang khusus untuk wanita berhijab — analisis personal color, warna & gaya hijab sesuai bentuk wajah, makeup, dan panduan modest fashion berbasis AI.'
   );
   const [announcementBanner, setAnnouncementBanner] = useState('');
 

@@ -16,10 +16,10 @@ export default function TermsOfServicePage() {
         <div className="mt-10 space-y-8 text-sm leading-relaxed text-charcoal/85">
           <section>
             <h2 className="font-editorial text-2xl text-espresso">
-              1. Sifat Layanan Panduan Gaya Personal
+              1. Sifat Layanan Panduan Gaya Personal Berhijab
             </h2>
             <p className="mt-2">
-              PERSONA menyediakan analisis personal color, estimasi bentuk tubuh, estimasi bentuk wajah, rekomendasi makeup, dan inspirasi fashion berbasis kecerdasan buatan (AI). Hasil yang ditampilkan merupakan panduan gaya personal yang bersifat inspiratif—bukan diagnosis medis, bukan pengukuran fisik absolut, dan bukan aturan mutlak.
+              PERSONA menyediakan analisis personal color, warna &amp; gaya hijab berdasarkan estimasi bentuk wajah, rekomendasi makeup, serta inspirasi busana modest berbasis kecerdasan buatan (AI) tanpa analisis foto tubuh maupun rambut. Hasil yang ditampilkan merupakan panduan gaya personal yang bersifat inspiratif—bukan diagnosis medis dan bukan aturan mutlak.
             </p>
           </section>
 

@@ -94,7 +94,7 @@ export function getLocalDevDb(): LocalDevDatabase {
       siteContent: {
         heroHeadlineId: 'Discover the Colors That Make You Shine.',
         heroSubheadlineId:
-          'Pahami keunikan kecantikan Anda melalui analisis personal color, bentuk tubuh, bentuk wajah, makeup, dan panduan fashion berbasis AI.',
+          'Dirancang khusus untuk wanita berhijab — analisis personal color, warna & gaya hijab sesuai bentuk wajah, makeup, dan panduan modest fashion berbasis AI.',
         announcementBanner: 'Mode Localhost Dev Aktif — Gunakan kode promo PERSONA20 untuk simulasi diskon 20%.',
         updatedAt: now,
       },
@@ -119,14 +119,14 @@ export function buildLocalDevAnalysis(questionnaire: QuestionnaireData): {
 
   const aiAnalysis: AIAnalysisResult = {
     ...SAMPLE_EDITORIAL_ANALYSIS,
-    personalIntroduction: `${clientName}, [SIMULASI DEV LOKAL] penampilan Anda dipetakan sebagai contoh hasil Soft Autumn. Saat GEMINI_API_KEY aktif, mesin Gemini Vision akan membaca foto wajah & tubuh Anda secara langsung untuk menghasilkan analisis warna, siluet, makeup, dan 10+ outfit unik Anda.`,
+    personalIntroduction: `${clientName}, [SIMULASI DEV LOKAL] penampilan Anda dipetakan sebagai contoh hasil Soft Autumn untuk wanita berhijab. Saat GEMINI_API_KEY aktif, mesin Gemini Vision akan membaca foto wajah berhijab Anda secara langsung untuk menghasilkan analisis warna, gaya hijab, makeup, dan 10+ outfit modest unik Anda.`,
     methodologyNote:
-      '[DEV MODE LOKAL] Data ini adalah simulasi pengembangan karena GEMINI_API_KEY belum diisi pada .env.local. Pada mode produksi, seluruh hasil dihasilkan langsung dari foto Anda oleh Google Gemini Vision API.',
+      '[DEV MODE LOKAL] Data ini adalah simulasi pengembangan karena GEMINI_API_KEY belum diisi pada .env.local. Analisis ini hanya menggunakan foto wajah berhijab & kuesioner (tanpa foto badan dan tanpa analisis rambut).',
     visualVsQuestionnaireDistinction: {
       visualObservations: SAMPLE_EDITORIAL_ANALYSIS.visualVsQuestionnaireDistinction.visualObservations,
       questionnaireInputs: [
-        `Gaya pilihan dari kuesioner: ${styles}.`,
-        `Preferensi perhiasan: ${questionnaire.skinAndColor?.jewelryHarmony || 'dont_know'}.`,
+        `Gaya modest pilihan dari kuesioner: ${styles}.`,
+        `Preferensi bahan & gaya hijab: ${questionnaire.skinAndColor?.preferredHijabFabrics?.join(', ') || 'Voal / Pashmina'} (${questionnaire.fashionPreferences?.hijabStylePreference || 'versatile'}).`,
         `Tujuan gaya utama: ${goals}.`,
       ],
     },
@@ -137,13 +137,13 @@ export function buildLocalDevAnalysis(questionnaire: QuestionnaireData): {
     confidenceLevels: {
       ...SAMPLE_EDITORIAL_CONFIDENCE,
       lightingNotes:
-        '[DEV MODE LOKAL] Simulasi kualitas foto aktif untuk pengujian alur localhost.',
+        '[DEV MODE LOKAL] Simulasi kualitas foto wajah berhijab aktif untuk pengujian alur localhost.',
     },
     previewTeaser: {
       mainSeasonHint: aiAnalysis.personalColor.mainSeason,
       undertoneDirection: aiAnalysis.personalColor.undertone,
-      bodyProportionReady: true,
-      faceShapeReady: true,
+      faceAndHijabReady: true,
+      modestStyleReady: true,
       outfitCount: aiAnalysis.fashion.outfitCombinations.length,
       palettePreviewHexes: aiAnalysis.personalColor.fullPalette.slice(0, 6).map((s) => s.hex),
     },
