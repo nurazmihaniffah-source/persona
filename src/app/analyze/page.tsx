@@ -18,7 +18,7 @@ import { Footer } from '@/components/layout/Footer';
 import { PhotoUploadStep } from '@/components/analyze/PhotoUploadStep';
 import { QuestionnaireStep } from '@/components/analyze/QuestionnaireStep';
 import { useAuth } from '@/context/AuthContext';
-import { getFirebaseClient } from '@/lib/firebase/client';
+import { getFirebaseClient, isDevDemoModeEnabled } from '@/lib/firebase/client';
 import type { PhotoReference, PhotoSlot, QuestionnaireData } from '@/types/persona';
 
 const WIZARD_STEPS = [
@@ -73,7 +73,7 @@ function AnalyzeWizardContent() {
   const searchParams = useSearchParams();
   const preferredPackage = searchParams.get('package') || 'complete-style';
 
-  const { user, profile, loading, getIdToken } = useAuth();
+  const { user, profile, loading, getIdToken, enableDevDemoSession } = useAuth();
   const [step, setStep] = useState(0); // 0 = Photo upload, 1..5 = Questionnaire A..E
   const [analysisId, setAnalysisId] = useState('ana_pending');
 
@@ -276,6 +276,17 @@ function AnalyzeWizardContent() {
           foto tersimpan privat hanya untuk Anda dan hasil laporan tersimpan permanen.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {isDevDemoModeEnabled && (
+            <button
+              type="button"
+              id="analyze-dev-quick-start"
+              onClick={() => enableDevDemoSession('user')}
+              className="inline-flex items-center gap-2 rounded-full bg-espresso px-7 py-3.5 text-sm font-medium text-ivory"
+            >
+              <Sparkles className="h-4 w-4" />
+              Mulai Cepat (Mode Localhost Dev)
+            </button>
+          )}
           <Link
             href="/auth/register"
             className="rounded-full bg-espresso px-7 py-3.5 text-sm font-medium text-ivory"

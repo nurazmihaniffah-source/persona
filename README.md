@@ -108,13 +108,21 @@ persona/
 
 ## 4. Panduan Instalasi & Konfigurasi
 
-### A. Instalasi Lokal
+### A. Menjalankan Cepat di Localhost (`http://localhost:3000`)
+
+**Cara tercepat (otomatis membuat `.env.local` & mengaktifkan Mode Dev Lokal):**
 ```bash
-npm install
-cp .env.example .env.local
-# Lengkapi nilai .env.local lalu jalankan:
-npm run dev
+git clone https://github.com/nurazmihaniffah-source/persona.git
+cd persona
+npm run dev:local
 ```
+- **Windows:** Cukup **klik dua kali** file `start-local.bat` setelah `git clone` / ekstrak ZIP.
+- **Mac / Linux:** Jalankan `chmod +x start-local.sh && ./start-local.sh`.
+
+Setelah muncul tulisan `Ready`, buka **`http://localhost:3000`** di browser Anda. Dalam Mode Dev Lokal (otomatis mati di produksi), seluruh alur — mulai dari Login Dev, Upload Foto, Kuesioner 5 Bagian, Simulasi AI, Pratinjau Terkunci, Kode Promo `PERSONA20`, Simulasi Pembayaran QRIS/VA, Laporan 12 Bagian, Unduh PDF Editorial asli, hingga Admin Dashboard — bisa langsung diuji di `localhost:3000` sebelum memasukkan kunci API produksi.
+
+**Untuk mode produksi penuh (Firebase + Gemini + Midtrans/Xendit asli):**
+Ubah `NEXT_PUBLIC_DEV_DEMO_MODE=false` pada `.env.local` lalu lengkapi seluruh variabel di bawah dan jalankan `npm run dev`.
 
 Untuk membangun Cloud Functions:
 ```bash

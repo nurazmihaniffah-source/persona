@@ -69,7 +69,7 @@ type AdminTab =
   | 'ai_logs';
 
 export default function AdminDashboardPage() {
-  const { profile, loading: authLoading, getIdToken } = useAuth();
+  const { profile, loading: authLoading, isDemoMode, getIdToken } = useAuth();
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [tab, setTab] = useState<AdminTab>('transactions');
   const [loading, setLoading] = useState(true);
@@ -94,11 +94,11 @@ export default function AdminDashboardPage() {
     setError(null);
     try {
       const token = await getIdToken();
-      if (!token) {
+      if (!token && !isDemoMode) {
         throw new Error('Silakan masuk menggunakan akun Administrator PERSONA.');
       }
       const res = await fetch('/api/admin/overview', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const json = await res.json();
       if (!res.ok) {

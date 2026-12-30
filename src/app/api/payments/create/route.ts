@@ -8,6 +8,7 @@ import {
 } from '@/lib/firebase/admin';
 import { createPaymentSession } from '@/lib/services/payment-gateway';
 import { DEFAULT_PRICING_PACKAGES } from '@/lib/data/packages';
+import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store';
 import type { PricingPackage, PromoCode } from '@/types/persona';
 
 const createPaymentSchema = z.object({
@@ -19,6 +20,74 @@ const createPaymentSchema = z.object({
 export async function POST(req: Request) {
   try {
     if (!isFirebaseAdminConfigured()) {
+      if (isLocalDevMockAllowed()) {
+        const body = await req.json();
+        const parsed = createPaymentSchema.safeParse(body);
+        if (!parsed.success) {
+          return NextResponse.json({ error: 'Parameter pembayaran tidak valid.' }, { status: 400 });
+        }
+        const { analysisId, packageId, promoCode } = parsed.data;
+        const devDb = getLocalDevDb();
+        const pkg =
+          devDb.packages.get(packageId) ||
+          DEFAULT_PRICING_PACKAGES.find((p) => p.packageId === packageId) ||
+          DEFAULT_PRICING_PACKAGES[1];
+
+        let finalAmount = pkg.price;
+        let discountAmount = 0;
+        let appliedCode: string | null = null;
+
+        if (promoCode) {
+          const normalized = promoCode.toUpperCase();
+          const promo = Array.from(devDb.promoCodes.values()).find(
+            (p) => p.code === normalized && p.isActive
+          );
+          if (!promo) {
+            return NextResponse.json(
+              { error: 'Kode promo tidak valid (di mode lokal coba: PERSONA20).' },
+              { status: 400 }
+            );
+          }
+          discountAmount =
+            promo.discountType === 'percentage'
+              ? Math.round((pkg.price * promo.discountValue) / 100)
+              : promo.discountValue;
+          finalAmount = Math.max(10000, pkg.price - discountAmount);
+          appliedCode = normalized;
+        }
+
+        const orderId = `DEV-PRS-${Date.now()}`;
+        const paymentId = `dev_pay_${Date.now()}`;
+        const now = new Date().toISOString();
+        devDb.payments.set(paymentId, {
+          paymentId,
+          orderId,
+          userId: 'dev-demo-user',
+          analysisId,
+          packageId: pkg.packageId,
+          packageName: pkg.packageName,
+          amount: finalAmount,
+          discountAmount,
+          promoCode: appliedCode,
+          currency: 'IDR',
+          paymentStatus: 'pending',
+          paymentGateway: 'midtrans',
+          checkoutUrl: `/checkout/${analysisId}?dev_sandbox=1&order_id=${orderId}&amount=${finalAmount}`,
+          createdAt: now,
+          paidAt: null,
+        });
+
+        return NextResponse.json({
+          paymentId,
+          orderId,
+          gateway: 'midtrans',
+          devSimulated: true,
+          checkoutUrl: `/checkout/${analysisId}?dev_sandbox=1&order_id=${orderId}&amount=${finalAmount}`,
+          amount: finalAmount,
+          discountAmount,
+        });
+      }
+
       return NextResponse.json(
         {
           error:

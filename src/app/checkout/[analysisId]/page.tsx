@@ -17,6 +17,7 @@ import {
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { useAuth } from '@/context/AuthContext';
+import { isDevDemoModeEnabled } from '@/lib/firebase/client';
 import { DEFAULT_PRICING_PACKAGES, formatIDR } from '@/lib/data/packages';
 import type { ConfidenceSummary, PricingPackage } from '@/types/persona';
 
@@ -40,13 +41,17 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
   const searchParams = useSearchParams();
   const initialPkg = searchParams.get('package') || 'complete-style';
   const returningStatus = searchParams.get('status');
+  const isDevSandbox = searchParams.get('dev_sandbox') === '1' && isDevDemoModeEnabled;
+  const devOrderId = searchParams.get('order_id') || '';
+  const devAmountParam = searchParams.get('amount');
 
-  const { profile, getIdToken } = useAuth();
+  const { profile, isDemoMode, getIdToken } = useAuth();
   const [packages, setPackages] = useState<PricingPackage[]>(DEFAULT_PRICING_PACKAGES);
   const [selectedPkgId, setSelectedPkgId] = useState(initialPkg);
   const [promoCode, setPromoCode] = useState('');
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [simulatingDevPay, setSimulatingDevPay] = useState(false);
   const [verifyingWebhook, setVerifyingWebhook] = useState(returningStatus === 'checking');
   const [error, setError] = useState<string | null>(null);
 
@@ -77,14 +82,14 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
 
     const checkUnlockStatus = async () => {
       const token = await getIdToken();
-      if (!token) {
+      if (!token && !isDemoMode) {
         setVerifyingWebhook(false);
         return;
       }
 
       try {
         const res = await fetch(`/api/reports/${analysisId}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (cancelled) return;
 
@@ -121,7 +126,7 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
     return () => {
       cancelled = true;
     };
-  }, [analysisId, getIdToken, profile?.fullName, returningStatus, router]);
+  }, [analysisId, getIdToken, isDemoMode, profile?.fullName, returningStatus, router]);
 
   const selectedPackage =
     packages.find((p) => p.packageId === selectedPkgId) || packages[1] || packages[0];
@@ -131,7 +136,7 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
     setSubmitting(true);
     try {
       const token = await getIdToken();
-      if (!token) {
+      if (!token && !isDemoMode) {
         throw new Error('Silakan masuk ke akun Anda terlebih dahulu untuk melanjutkan pembayaran.');
       }
 
@@ -139,7 +144,7 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           analysisId,
@@ -154,12 +159,40 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
       }
 
       if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+        if (data.devSimulated) {
+          router.push(data.checkoutUrl);
+        } else {
+          window.location.href = data.checkoutUrl;
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memulai pembayaran.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSimulateDevWebhook = async (paymentMethod: string) => {
+    if (!isDevDemoModeEnabled) return;
+    setSimulatingDevPay(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/dev/simulate-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: devOrderId,
+          analysisId,
+          paymentMethod,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Simulasi webhook gagal.');
+      router.push(`/report/${analysisId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Simulasi webhook gagal.');
+    } finally {
+      setSimulatingDevPay(false);
     }
   };
 
@@ -175,6 +208,46 @@ function CheckoutContent({ params }: { params: Promise<{ analysisId: string }> }
               Laporan hanya dibuka setelah sistem kami menerima konfirmasi bertanda tangan dari
               gateway pembayaran. Mohon tunggu beberapa detik.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Localhost Dev-Only Sandbox Payment Simulator (STRICTLY invisible in production) */}
+      {isDevSandbox && (
+        <div className="mb-8 rounded-3xl border-2 border-espresso/30 bg-[#FCFBF8] p-6 sm:p-8 shadow-lg">
+          <p className="editorial-kicker">MODE LOCALHOST DEV · SIMULASI GATEWAY PEMBAYARAN</p>
+          <h2 className="mt-2 font-editorial text-3xl text-espresso">
+            Selesaikan Simulasi Pembayaran Lokal
+          </h2>
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            Order ID: <code className="font-mono text-espresso">{devOrderId}</code> · Nominal:{' '}
+            <strong className="text-espresso">
+              {formatIDR(Number(devAmountParam || selectedPackage.price))}
+            </strong>
+            . Karena Midtrans/Xendit belum diisi pada <code className="font-mono">.env.local</code>,
+            pilih salah satu metode di bawah untuk menyimulasikan webhook terverifikasi di localhost.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {[
+              { id: 'qris_dev_sandbox', label: 'Simulasi Bayar QRIS' },
+              { id: 'bca_va_dev_sandbox', label: 'Simulasi BCA Virtual Account' },
+              { id: 'gopay_dev_sandbox', label: 'Simulasi GoPay E-Wallet' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                disabled={simulatingDevPay}
+                onClick={() => handleSimulateDevWebhook(m.id)}
+                className="inline-flex items-center gap-2 rounded-full bg-espresso px-5 py-3 text-xs font-medium text-ivory transition-colors hover:bg-espresso-deep disabled:opacity-50"
+              >
+                {simulatingDevPay ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check className="h-3.5 w-3.5" />
+                )}
+                {m.label}
+              </button>
+            ))}
           </div>
         </div>
       )}

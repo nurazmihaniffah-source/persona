@@ -5,9 +5,47 @@ import {
   verifyAdminRequest,
 } from '@/lib/firebase/admin';
 import { DEFAULT_PRICING_PACKAGES } from '@/lib/data/packages';
+import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store';
 
 export async function GET(req: Request) {
   if (!isFirebaseAdminConfigured()) {
+    if (isLocalDevMockAllowed()) {
+      const devDb = getLocalDevDb();
+      const payments = Array.from(devDb.payments.values());
+      const analyses = Array.from(devDb.analyses.values()).map((a) => ({
+        analysisId: a.analysisId,
+        userId: a.userId,
+        clientName: a.questionnaire?.personalInfo?.fullName || 'Anggota (Dev)',
+        analysisStatus: a.analysisStatus,
+        isUnlocked: Boolean(a.isUnlocked),
+        season: a.aiAnalysis?.personalColor?.subcategory || '-',
+        errorMessage: a.errorMessage || null,
+        createdAt: a.createdAt,
+      }));
+      const totalRevenue = payments
+        .filter((p) => p.paymentStatus === 'paid')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+      return NextResponse.json({
+        devMode: true,
+        metrics: {
+          totalUsers: devDb.users.size,
+          totalAnalyses: analyses.length,
+          totalRevenue,
+          paidTransactions: payments.filter((p) => p.paymentStatus === 'paid').length,
+          failedAiRuns: devDb.aiLogs.filter((l) => l.status === 'failed').length,
+        },
+        users: Array.from(devDb.users.values()),
+        analyses,
+        payments,
+        reports: [],
+        packages: Array.from(devDb.packages.values()),
+        promoCodes: Array.from(devDb.promoCodes.values()),
+        aiLogs: devDb.aiLogs,
+        siteContent: devDb.siteContent,
+      });
+    }
+
     return NextResponse.json(
       { error: 'Firebase Admin belum dikonfigurasi pada server.' },
       { status: 503 }
@@ -78,6 +116,52 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!isFirebaseAdminConfigured()) {
+    if (isLocalDevMockAllowed()) {
+      const { action, payload } = await req.json();
+      const devDb = getLocalDevDb();
+      const now = new Date().toISOString();
+
+      if (action === 'upsert_package' && payload?.packageId) {
+        devDb.packages.set(payload.packageId, { ...payload });
+        return NextResponse.json({ ok: true });
+      }
+      if (action === 'seed_default_packages') {
+        for (const pkg of DEFAULT_PRICING_PACKAGES) {
+          devDb.packages.set(pkg.packageId, { ...pkg });
+        }
+        return NextResponse.json({ ok: true });
+      }
+      if (action === 'upsert_promo' && payload?.code) {
+        const code = String(payload.code).trim().toUpperCase();
+        const codeId = payload.codeId || `promo_${code.toLowerCase()}`;
+        devDb.promoCodes.set(codeId, {
+          codeId,
+          code,
+          discountType: payload.discountType === 'fixed' ? 'fixed' : 'percentage',
+          discountValue: Number(payload.discountValue || 10),
+          maxUses: Number(payload.maxUses || 100),
+          usedCount: Number(payload.usedCount || 0),
+          minAmount: Number(payload.minAmount || 0),
+          expiresAt: payload.expiresAt || null,
+          isActive: payload.isActive !== false,
+          createdAt: payload.createdAt || now,
+        });
+        return NextResponse.json({ ok: true });
+      }
+      if (action === 'update_user_role' && payload?.uid) {
+        const existing = devDb.users.get(payload.uid);
+        if (existing) {
+          devDb.users.set(payload.uid, { ...existing, role: payload.role });
+        }
+        return NextResponse.json({ ok: true });
+      }
+      if (action === 'update_site_content') {
+        devDb.siteContent = { ...devDb.siteContent, ...payload, updatedAt: now };
+        return NextResponse.json({ ok: true });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     return NextResponse.json({ error: 'Firebase Admin belum dikonfigurasi.' }, { status: 503 });
   }
 

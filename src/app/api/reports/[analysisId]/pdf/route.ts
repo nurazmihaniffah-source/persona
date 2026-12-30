@@ -13,6 +13,7 @@ import {
   SAMPLE_EDITORIAL_CLIENT,
   SAMPLE_EDITORIAL_CONFIDENCE,
 } from '@/lib/data/sample-report';
+import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store';
 import type { AIAnalysisResult, ConfidenceSummary } from '@/types/persona';
 
 export async function GET(
@@ -41,6 +42,32 @@ export async function GET(
   }
 
   if (!isFirebaseAdminConfigured()) {
+    if (isLocalDevMockAllowed()) {
+      const devAnalysis = getLocalDevDb().analyses.get(analysisId);
+      if (!devAnalysis || !devAnalysis.isUnlocked || !devAnalysis.aiAnalysis) {
+        return NextResponse.json({ error: 'Laporan lokal belum terbuka.' }, { status: 402 });
+      }
+      const pdfBytes = await generatePersonaPdfReport({
+        clientName: devAnalysis.questionnaire?.personalInfo?.fullName || 'Anggota PERSONA',
+        analysisDate: new Date(devAnalysis.createdAt).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        }),
+        packageName: `${devAnalysis.unlockedPackageId || 'Complete Personal Style Analysis'} (Local Dev)`,
+        analysis: devAnalysis.aiAnalysis,
+        confidence: devAnalysis.confidenceLevels,
+      });
+      return new NextResponse(Buffer.from(pdfBytes), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="PERSONA-Style-Dossier-${analysisId.slice(0, 8)}.pdf"`,
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    }
+
     return NextResponse.json({ error: 'Server belum dikonfigurasi.' }, { status: 503 });
   }
 

@@ -11,6 +11,11 @@ import {
   type ImageInputPart,
 } from '@/lib/services/gemini-analyzer';
 import { sendAnalysisCompletedEmail } from '@/lib/services/email-service';
+import {
+  buildLocalDevAnalysis,
+  getLocalDevDb,
+  isLocalDevMockAllowed,
+} from '@/lib/dev/local-dev-store';
 import type { PhotoReference, PhotoSlot, QuestionnaireData } from '@/types/persona';
 
 const requestSchema = z.object({
@@ -152,6 +157,47 @@ export async function POST(req: Request) {
           },
           { merge: true }
         );
+    }
+
+    // Local development simulation ONLY (strictly disabled in production or when GEMINI_API_KEY is configured)
+    const hasGeminiKey = Boolean(
+      process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY.startsWith('your-')
+    );
+    if (!hasGeminiKey && isLocalDevMockAllowed()) {
+      const devResult = buildLocalDevAnalysis(questionnaire);
+      const devDb = getLocalDevDb();
+      devDb.analyses.set(analysisId, {
+        analysisId,
+        userId: uid,
+        photoReferences,
+        questionnaire,
+        consent: parsed.data.consent,
+        aiAnalysis: devResult.aiAnalysis,
+        previewTeaser: devResult.previewTeaser,
+        confidenceLevels: devResult.confidenceLevels,
+        analysisStatus: 'completed',
+        isUnlocked: false,
+        createdAt: now,
+        updatedAt: new Date().toISOString(),
+      });
+      devDb.aiLogs.unshift({
+        logId: `dev_log_${Date.now()}`,
+        analysisId,
+        userId: uid,
+        model: 'local-dev-simulator',
+        status: 'success',
+        durationMs: Date.now() - startTime,
+        createdAt: new Date().toISOString(),
+      });
+
+      return NextResponse.json({
+        status: 'completed',
+        analysisId,
+        isUnlocked: false,
+        devSimulated: true,
+        previewTeaser: devResult.previewTeaser,
+        confidenceLevels: devResult.confidenceLevels,
+      });
     }
 
     // Execute real Google Gemini Vision analysis

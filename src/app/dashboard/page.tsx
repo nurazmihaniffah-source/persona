@@ -39,6 +39,18 @@ export default function UserDashboardPage() {
 
     const { db } = getFirebaseClient();
     if (!db || isDemoMode) {
+      if (isDemoMode) {
+        try {
+          const res = await fetch('/api/dashboard/local');
+          if (res.ok) {
+            const json = await res.json();
+            setAnalyses(json.analyses || []);
+            setPayments(json.payments || []);
+          }
+        } catch {
+          // ignore
+        }
+      }
       setFetching(false);
       return;
     }

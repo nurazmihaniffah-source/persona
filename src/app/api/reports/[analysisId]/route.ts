@@ -10,6 +10,7 @@ import {
   SAMPLE_EDITORIAL_CLIENT,
   SAMPLE_EDITORIAL_CONFIDENCE,
 } from '@/lib/data/sample-report';
+import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store';
 
 export async function GET(
   req: Request,
@@ -32,6 +33,39 @@ export async function GET(
   }
 
   if (!isFirebaseAdminConfigured()) {
+    if (isLocalDevMockAllowed()) {
+      const devAnalysis = getLocalDevDb().analyses.get(analysisId);
+      if (!devAnalysis) {
+        return NextResponse.json({ error: 'Laporan lokal tidak ditemukan.' }, { status: 404 });
+      }
+      if (!devAnalysis.isUnlocked) {
+        return NextResponse.json(
+          {
+            error: 'Laporan masih terkunci. Selesaikan simulasi pembayaran terlebih dahulu.',
+            isUnlocked: false,
+            previewTeaser: devAnalysis.previewTeaser || null,
+            confidenceLevels: devAnalysis.confidenceLevels || null,
+          },
+          { status: 402 }
+        );
+      }
+      return NextResponse.json({
+        isSample: false,
+        analysisId,
+        clientName: devAnalysis.questionnaire?.personalInfo?.fullName || 'Anggota PERSONA (Dev)',
+        clientEmail: devAnalysis.questionnaire?.personalInfo?.email || 'alya@persona.id',
+        analysisDate: new Date(devAnalysis.createdAt).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        }),
+        packageId: devAnalysis.unlockedPackageId || 'complete-style',
+        isUnlocked: true,
+        aiAnalysis: devAnalysis.aiAnalysis,
+        confidenceLevels: devAnalysis.confidenceLevels,
+      });
+    }
+
     return NextResponse.json(
       { error: 'Firebase Admin belum dikonfigurasi pada server.' },
       { status: 503 }
