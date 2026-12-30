@@ -133,11 +133,18 @@ function NavbarInner() {
                 {t.nav.login}
               </Link>
               <Link
-                href="/analyze"
-                id="nav-start-analysis-btn"
-                className="rounded-full bg-espresso px-5 py-2.5 text-sm font-medium tracking-wide text-ivory transition-all hover:bg-espresso-deep"
+                href="/daftar-member"
+                id="nav-daftar-member-link"
+                className="rounded-full border border-espresso/25 px-4 py-2 text-xs font-medium tracking-wide text-espresso transition-colors hover:bg-beige"
               >
-                {t.nav.startAnalysis}
+                Daftar Member
+              </Link>
+              <Link
+                href="/cek-warna"
+                id="nav-start-analysis-btn"
+                className="rounded-full bg-espresso px-5 py-2.5 text-xs font-medium tracking-wide text-ivory transition-all hover:bg-espresso-deep"
+              >
+                Cek Warna Gratis
               </Link>
             </div>
           )}
@@ -228,18 +235,25 @@ function NavbarInner() {
             ) : (
               <div className="mt-3 flex flex-col gap-2.5">
                 <Link
-                  href="/auth/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-full border border-espresso/25 px-5 py-3 text-center text-sm font-medium text-espresso"
-                >
-                  {t.nav.login}
-                </Link>
-                <Link
-                  href="/analyze"
+                  href="/cek-warna"
                   onClick={() => setMobileOpen(false)}
                   className="rounded-full bg-espresso px-5 py-3 text-center text-sm font-medium text-ivory"
                 >
-                  {t.nav.startAnalysis}
+                  Cek Warna Gratis (1 Foto)
+                </Link>
+                <Link
+                  href="/daftar-member"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-full border border-espresso/25 px-5 py-3 text-center text-sm font-medium text-espresso"
+                >
+                  Daftar Member (QRIS / Transfer)
+                </Link>
+                <Link
+                  href="/auth/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-2 text-center text-sm text-espresso/80 underline"
+                >
+                  {t.nav.login}
                 </Link>
               </div>
             )}

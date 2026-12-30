@@ -86,20 +86,20 @@ export default function LandingPage() {
 
               <div className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center">
                 <Link
-                  href="/analyze"
+                  href="/cek-warna"
                   id="hero-primary-cta"
                   className="inline-flex items-center justify-center gap-2.5 rounded-full bg-espresso px-7 py-4 text-sm font-medium tracking-wide text-ivory transition-all duration-300 hover:bg-espresso-deep"
                 >
-                  {t.hero.primaryCta}
+                  Cek Warna Gratis (1 Foto)
                   <ArrowRight className="h-4 w-4" />
                 </Link>
-                <a
-                  href="#how-it-works"
+                <Link
+                  href="/daftar-member"
                   id="hero-secondary-cta"
                   className="inline-flex items-center justify-center rounded-full border border-espresso/25 px-7 py-4 text-sm font-medium tracking-wide text-espresso transition-colors hover:bg-beige"
                 >
-                  {t.hero.secondaryCta}
-                </a>
+                  Daftar Member Lengkap
+                </Link>
               </div>
 
               <div className="mt-10 grid gap-3 border-t border-espresso/10 pt-7 sm:grid-cols-3">
@@ -531,7 +531,7 @@ export default function LandingPage() {
                       </div>
 
                       <Link
-                        href={`/analyze?package=${pkg.packageId}`}
+                        href={`/daftar-member?package=${pkg.packageId}`}
                         id={`pricing-cta-${pkg.slug}`}
                         className={`mt-9 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium tracking-wide transition-all ${
                           isHighlight

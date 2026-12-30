@@ -166,6 +166,10 @@ export async function POST(req: Request) {
     if (!hasGeminiKey && isLocalDevMockAllowed()) {
       const devResult = buildLocalDevAnalysis(questionnaire);
       const devDb = getLocalDevDb();
+      const devUser = devDb.users.get(uid);
+      const isPaidMember = devUser?.membershipStatus === 'active' || devUser?.role === 'admin';
+      const reportId = isPaidMember ? `rep_${analysisId}` : undefined;
+
       devDb.analyses.set(analysisId, {
         analysisId,
         userId: uid,
@@ -176,7 +180,9 @@ export async function POST(req: Request) {
         previewTeaser: devResult.previewTeaser,
         confidenceLevels: devResult.confidenceLevels,
         analysisStatus: 'completed',
-        isUnlocked: false,
+        isUnlocked: isPaidMember,
+        unlockedPackageId: isPaidMember ? 'membership-full' : undefined,
+        reportId,
         createdAt: now,
         updatedAt: new Date().toISOString(),
       });
@@ -193,7 +199,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         status: 'completed',
         analysisId,
-        isUnlocked: false,
+        isUnlocked: isPaidMember,
         devSimulated: true,
         previewTeaser: devResult.previewTeaser,
         confidenceLevels: devResult.confidenceLevels,
@@ -235,20 +241,41 @@ export async function POST(req: Request) {
       });
     }
 
-    // Store completed analysis securely with isUnlocked = false (locked until verified payment!)
+    // Check if user already holds an active verified paid membership (auto-unlock full report!)
+    let isPaidMember = false;
     if (adminReady) {
       const { db } = getFirebaseAdmin();
+      const userSnap = await db.collection('users').doc(uid).get();
+      const userData = userSnap.data();
+      isPaidMember = userData?.membershipStatus === 'active' || userData?.role === 'admin';
+      const reportId = isPaidMember ? `rep_${analysisId}` : null;
+
       await db.collection('analyses').doc(analysisId).set(
         {
           analysisStatus: 'completed',
           aiAnalysis: result.aiAnalysis,
           previewTeaser: result.previewTeaser,
           confidenceLevels: result.confidenceLevels,
-          isUnlocked: false,
+          isUnlocked: isPaidMember,
+          ...(isPaidMember
+            ? { unlockedPackageId: 'membership-full', reportId }
+            : {}),
           updatedAt: new Date().toISOString(),
         },
         { merge: true }
       );
+
+      if (isPaidMember && reportId) {
+        await db.collection('reports').doc(reportId).set({
+          reportId,
+          userId: uid,
+          analysisId,
+          paymentId: userData?.membershipOrderId || 'membership',
+          packageId: 'membership-full',
+          reportStatus: 'unlocked',
+          createdAt: new Date().toISOString(),
+        });
+      }
 
       await db.collection('aiLogs').add({
         logId: `log_${Date.now()}`,
@@ -271,11 +298,10 @@ export async function POST(req: Request) {
       }).catch((e) => console.error('Analysis email error:', e));
     }
 
-    // IMPORTANT: Never leak full unlocked aiAnalysis payload here before payment!
     return NextResponse.json({
       status: 'completed',
       analysisId,
-      isUnlocked: false,
+      isUnlocked: isPaidMember,
       previewTeaser: result.previewTeaser,
       confidenceLevels: result.confidenceLevels,
     });

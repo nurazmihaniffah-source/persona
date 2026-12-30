@@ -9,6 +9,7 @@ import {
   signOut,
   sendPasswordResetEmail,
   updateProfile,
+  updatePassword,
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
@@ -21,11 +22,12 @@ interface AuthContextValue {
   loading: boolean;
   isConfigured: boolean;
   isDemoMode: boolean;
-  loginWithEmail: (email: string, password: string) => Promise<void>;
+  loginWithEmail: (identifier: string, password: string) => Promise<void>;
   registerWithEmail: (fullName: string, email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  changeMemberPassword: (newPassword: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
   enableDevDemoSession: (role?: 'user' | 'admin') => void;
@@ -57,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: firebaseUser.email || '',
         photoURL: firebaseUser.photoURL,
         role: 'user',
+        membershipStatus: 'none',
         preferredLocale: 'id',
         createdAt: new Date().toISOString(),
       };
@@ -101,14 +104,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, [loadUserProfile]);
 
-  const loginWithEmail = async (email: string, password: string) => {
+  /**
+   * Supports signing in with EITHER Username (issued after payment) OR Email + Password!
+   */
+  const loginWithEmail = async (identifier: string, password: string) => {
+    const trimmed = identifier.trim();
     const { auth } = getFirebaseClient();
+
+    // Resolve username -> email OR authenticate locally in localhost dev mode
+    const resolveRes = await fetch('/api/auth/resolve-username', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: trimmed, password }),
+    });
+    const resolveJson = await resolveRes.json();
+
+    if (!resolveRes.ok) {
+      throw new Error(
+        resolveJson.error || 'Gagal masuk. Periksa kembali username/email dan password Anda.'
+      );
+    }
+
+    // Localhost Dev Mode login with real issued username & temporary password!
+    if (resolveJson.mode === 'local-dev' && resolveJson.profile) {
+      const devProfile = resolveJson.profile as UserProfile;
+      window.localStorage.setItem(DEMO_USER_STORAGE_KEY, JSON.stringify(devProfile));
+      setProfile(devProfile);
+      setIsDemoMode(true);
+      return;
+    }
+
     if (!auth) {
       throw new Error(
         'Firebase Authentication belum dikonfigurasi. Lengkapi NEXT_PUBLIC_FIREBASE_* di .env.local.'
       );
     }
-    const cred = await signInWithEmailAndPassword(auth, email, password);
+
+    const targetEmail = resolveJson.email || trimmed;
+    const cred = await signInWithEmailAndPassword(auth, targetEmail, password);
     await loadUserProfile(cred.user);
   };
 
@@ -128,13 +161,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       fullName,
       email,
       role: 'user',
+      membershipStatus: 'none',
       preferredLocale: 'id',
       createdAt: new Date().toISOString(),
     };
     await setDoc(doc(db, 'users', cred.user.uid), newProfile);
     setProfile(newProfile);
 
-    // Trigger welcome email securely via backend
     try {
       const token = await cred.user.getIdToken();
       await fetch('/api/email/welcome', {
@@ -146,7 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ fullName, email }),
       });
     } catch {
-      // Non-blocking welcome email
+      // Non-blocking
     }
   };
 
@@ -184,6 +217,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await sendPasswordResetEmail(auth, email);
   };
 
+  const changeMemberPassword = async (newPassword: string) => {
+    if (newPassword.length < 6) {
+      throw new Error('Password baru minimal 6 karakter.');
+    }
+
+    if (isDemoMode && profile) {
+      const res = await fetch('/api/auth/resolve-username', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: profile.uid, newPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal mengganti password.');
+      const updated: UserProfile = { ...profile, mustChangePassword: false };
+      window.localStorage.setItem(DEMO_USER_STORAGE_KEY, JSON.stringify(updated));
+      setProfile(updated);
+      return;
+    }
+
+    const { db } = getFirebaseClient();
+    if (!user) throw new Error('Anda belum masuk.');
+    await updatePassword(user, newPassword);
+    if (db) {
+      await updateDoc(doc(db, 'users', user.uid), {
+        mustChangePassword: false,
+        updatedAt: new Date().toISOString(),
+      });
+      await loadUserProfile(user);
+    }
+  };
+
   const refreshProfile = async () => {
     if (user) {
       await loadUserProfile(user);
@@ -201,9 +265,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isDevDemoModeEnabled) return;
     const demoProfile: UserProfile = {
       uid: role === 'admin' ? 'dev-demo-admin' : 'dev-demo-user',
-      fullName: role === 'admin' ? 'Atelier Director (Dev)' : 'Alya Kirana (Dev)',
+      username: role === 'admin' ? 'admin.persona' : 'alya.member',
+      fullName: role === 'admin' ? 'Atelier Director (Admin)' : 'Alya Kirana (Member Dev)',
       email: role === 'admin' ? 'admin@persona.id' : 'alya@persona.id',
       role,
+      membershipStatus: 'active',
       preferredLocale: 'id',
       createdAt: new Date().toISOString(),
     };
@@ -212,7 +278,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsDemoMode(true);
   };
 
-  // Keep user display name synced if updated externally
   useEffect(() => {
     if (user && profile && profile.fullName && user.displayName !== profile.fullName) {
       const { db } = getFirebaseClient();
@@ -237,6 +302,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loginWithGoogle,
         logout,
         resetPassword,
+        changeMemberPassword,
         refreshProfile,
         getIdToken,
         enableDevDemoSession,

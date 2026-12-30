@@ -4,10 +4,15 @@ export type UserRole = 'user' | 'admin';
 
 export interface UserProfile {
   uid: string;
+  username?: string;
   fullName: string;
   email: string;
+  whatsapp?: string;
   photoURL?: string | null;
   role: UserRole;
+  membershipStatus?: 'none' | 'pending' | 'active';
+  membershipOrderId?: string;
+  mustChangePassword?: boolean;
   preferredLocale: Locale;
   consentHistory?: {
     aiProcessingConsent: boolean;
@@ -18,6 +23,68 @@ export interface UserProfile {
   };
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface BankAccountInfo {
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+}
+
+export interface RegistrationPaymentConfig {
+  pageTitle: string;
+  pageSubtitle: string;
+  membershipName: string;
+  membershipPrice: number;
+  originalPrice?: number;
+  benefits: string[];
+  enableQris: boolean;
+  qrisMerchantName: string;
+  qrisImageUrl: string;
+  qrisInstructions: string;
+  enableBankTransfer: boolean;
+  bankAccounts: BankAccountInfo[];
+  bankTransferInstructions: string;
+  confirmationNote: string;
+  adminWhatsapp?: string;
+  updatedAt: string;
+}
+
+export type MembershipOrderStatus = 'pending_verification' | 'approved' | 'rejected';
+
+export interface MembershipOrder {
+  orderId: string;
+  fullName: string;
+  email: string;
+  whatsapp?: string;
+  paymentMethod: 'qris' | 'bank_transfer';
+  selectedBank?: string;
+  amount: number;
+  proofImageDataUrl?: string;
+  proofStoragePath?: string;
+  quickAnalysisSeason?: string;
+  status: MembershipOrderStatus;
+  rejectionReason?: string;
+  issuedUsername?: string;
+  issuedUserId?: string;
+  verifiedByAdminEmail?: string;
+  verifiedAt?: string | null;
+  createdAt: string;
+}
+
+export interface QuickColorTeaserResult {
+  mainSeason: SeasonMain;
+  subcategory: SeasonSubcategory;
+  undertone: 'warm' | 'cool' | 'neutral';
+  skinDepth: 'fair' | 'light' | 'medium' | 'tan' | 'deep';
+  contrastLevel: 'low' | 'medium' | 'high';
+  shortSummary: string;
+  previewSwatches: ColorSwatch[];
+  lightingNotes: string;
+  confidence: ConfidenceLevel;
+  needsBetterPhoto: boolean;
+  betterPhotoGuidance?: string;
 }
 
 // Hijab-friendly photo slots: Face (required) + optional Side Profile & Wrist (NO full-body or hair photos)

@@ -1,4 +1,5 @@
 import { DEFAULT_PRICING_PACKAGES } from '@/lib/data/packages';
+import { DEFAULT_REGISTRATION_CONFIG } from '@/lib/data/registration-config';
 import {
   SAMPLE_EDITORIAL_ANALYSIS,
   SAMPLE_EDITORIAL_CONFIDENCE,
@@ -7,10 +8,12 @@ import type {
   AIAnalysisResult,
   AILogEntry,
   AnalysisDocument,
+  MembershipOrder,
   PaymentDocument,
   PricingPackage,
   PromoCode,
   QuestionnaireData,
+  RegistrationPaymentConfig,
   UserProfile,
 } from '@/types/persona';
 
@@ -25,12 +28,23 @@ export function isLocalDevMockAllowed(): boolean {
   );
 }
 
+export interface LocalMemberCredential {
+  uid: string;
+  username: string;
+  email: string;
+  password: string;
+  mustChangePassword: boolean;
+}
+
 interface LocalDevDatabase {
   users: Map<string, UserProfile>;
   analyses: Map<string, AnalysisDocument>;
   payments: Map<string, PaymentDocument>;
   packages: Map<string, PricingPackage>;
   promoCodes: Map<string, PromoCode>;
+  membershipOrders: Map<string, MembershipOrder>;
+  localCredentials: Map<string, LocalMemberCredential>;
+  registrationConfig: RegistrationPaymentConfig;
   aiLogs: AILogEntry[];
   siteContent: {
     heroHeadlineId: string;
@@ -69,19 +83,32 @@ export function getLocalDevDb(): LocalDevDatabase {
     const usersMap = new Map<string, UserProfile>();
     usersMap.set('dev-demo-user', {
       uid: 'dev-demo-user',
-      fullName: 'Alya Kirana (Dev)',
+      username: 'alya.member',
+      fullName: 'Alya Kirana (Member Dev)',
       email: 'alya@persona.id',
       role: 'user',
+      membershipStatus: 'active',
       preferredLocale: 'id',
       createdAt: now,
     });
     usersMap.set('dev-demo-admin', {
       uid: 'dev-demo-admin',
-      fullName: 'Atelier Director (Dev)',
+      username: 'admin.persona',
+      fullName: 'Atelier Director (Admin)',
       email: 'admin@persona.id',
       role: 'admin',
+      membershipStatus: 'active',
       preferredLocale: 'id',
       createdAt: now,
+    });
+
+    const credsMap = new Map<string, LocalMemberCredential>();
+    credsMap.set('dev-demo-user', {
+      uid: 'dev-demo-user',
+      username: 'alya.member',
+      email: 'alya@persona.id',
+      password: 'member123',
+      mustChangePassword: false,
     });
 
     globalThis.__PERSONA_LOCAL_DEV_DB__ = {
@@ -90,6 +117,9 @@ export function getLocalDevDb(): LocalDevDatabase {
       payments: new Map<string, PaymentDocument>(),
       packages: packagesMap,
       promoCodes: promoMap,
+      membershipOrders: new Map<string, MembershipOrder>(),
+      localCredentials: credsMap,
+      registrationConfig: { ...DEFAULT_REGISTRATION_CONFIG, updatedAt: now },
       aiLogs: [],
       siteContent: {
         heroHeadlineId: 'Discover the Colors That Make You Shine.',

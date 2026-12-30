@@ -24,12 +24,14 @@ import { formatIDR } from '@/lib/data/packages';
 import type { AnalysisDocument, PaymentDocument } from '@/types/persona';
 
 export default function UserDashboardPage() {
-  const { user, profile, loading, isDemoMode, getIdToken, logout } = useAuth();
+  const { user, profile, loading, isDemoMode, getIdToken, logout, changeMemberPassword } = useAuth();
   const [analyses, setAnalyses] = useState<AnalysisDocument[]>([]);
   const [payments, setPayments] = useState<PaymentDocument[]>([]);
   const [fetching, setFetching] = useState(true);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [newPass, setNewPass] = useState('');
+  const [savingPass, setSavingPass] = useState(false);
 
   const fetchUserRecords = useCallback(async () => {
     if (!profile) {
@@ -220,6 +222,53 @@ export default function UserDashboardPage() {
           <div className="mt-6 rounded-2xl border border-espresso/15 bg-beige/70 px-5 py-3.5 text-xs text-espresso">
             {actionMessage}
           </div>
+        )}
+
+        {profile?.mustChangePassword && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingPass(true);
+              setActionMessage(null);
+              try {
+                await changeMemberPassword(newPass);
+                setNewPass('');
+                setActionMessage('Password permanen Anda berhasil disimpan!');
+              } catch (err) {
+                setActionMessage(err instanceof Error ? err.message : 'Gagal mengganti password.');
+              } finally {
+                setSavingPass(false);
+              }
+            }}
+            className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-nude-deep/40 bg-[#FCFBF8] p-5 sm:flex-row sm:items-center"
+          >
+            <div className="text-xs">
+              <p className="font-semibold text-espresso">
+                Anda Login Menggunakan Password Sementara
+              </p>
+              <p className="mt-0.5 text-muted">
+                Demi keamanan akun, ganti password sementara Anda dengan password pribadi sekarang.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPass}
+                onChange={(e) => setNewPass(e.target.value)}
+                placeholder="Password baru (min. 6 karakter)"
+                className="rounded-xl border border-espresso/20 bg-ivory px-3.5 py-2 text-xs"
+              />
+              <button
+                type="submit"
+                disabled={savingPass}
+                className="rounded-full bg-espresso px-4 py-2 text-xs font-medium text-ivory disabled:opacity-50"
+              >
+                {savingPass ? 'Menyimpan...' : 'Simpan Password'}
+              </button>
+            </div>
+          </form>
         )}
 
         {/* Quick Editorial Metrics */}

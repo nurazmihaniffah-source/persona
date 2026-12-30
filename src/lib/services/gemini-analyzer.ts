@@ -384,3 +384,94 @@ export async function runGeminiPersonalAnalysis(
     previewTeaser,
   };
 }
+
+const quickColorSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    mainSeason: { type: Type.STRING, enum: ['Spring', 'Summer', 'Autumn', 'Winter'] },
+    subcategory: {
+      type: Type.STRING,
+      enum: [
+        'Light Spring',
+        'Warm Spring',
+        'Bright Spring',
+        'Light Summer',
+        'Cool Summer',
+        'Soft Summer',
+        'Soft Autumn',
+        'Warm Autumn',
+        'Deep Autumn',
+        'Bright Winter',
+        'Cool Winter',
+        'Deep Winter',
+      ],
+    },
+    undertone: { type: Type.STRING, enum: ['warm', 'cool', 'neutral'] },
+    skinDepth: { type: Type.STRING, enum: ['fair', 'light', 'medium', 'tan', 'deep'] },
+    contrastLevel: { type: Type.STRING, enum: ['low', 'medium', 'high'] },
+    shortSummary: { type: Type.STRING },
+    previewSwatches: { type: Type.ARRAY, items: colorSwatchSchema },
+    lightingNotes: { type: Type.STRING },
+    confidence: { type: Type.STRING, enum: ['high', 'moderate', 'low'] },
+    needsBetterPhoto: { type: Type.BOOLEAN },
+    betterPhotoGuidance: { type: Type.STRING },
+  },
+  required: [
+    'mainSeason',
+    'subcategory',
+    'undertone',
+    'skinDepth',
+    'contrastLevel',
+    'shortSummary',
+    'previewSwatches',
+    'lightingNotes',
+    'confidence',
+    'needsBetterPhoto',
+  ],
+};
+
+export async function runGeminiQuickColorOnly(image: {
+  mimeType: string;
+  base64Data: string;
+}) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey.startsWith('your-')) {
+    throw new Error('GEMINI_API_KEY belum dikonfigurasi pada server.');
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          {
+            inlineData: {
+              mimeType: image.mimeType,
+              data: image.base64Data,
+            },
+          },
+          {
+            text: 'Analisis HANYA Personal Color (musim warna, undertone, kedalaman kulit, kontras, ringkasan singkat 2 kalimat, dan tepat 4 contoh warna previewSwatches) dari 1 foto wajah berhijab ini dalam Bahasa Indonesia. Jangan bahas rambut atau bentuk tubuh.',
+          },
+        ],
+      },
+    ],
+    config: {
+      systemInstruction:
+        'Anda adalah Personal Color Analyst khusus wanita berhijab di PERSONA. Berikan estimasi Personal Color secara jujur dengan catatan pencahayaan dan tingkat keyakinan. Kembalikan JSON sesuai skema.',
+      responseMimeType: 'application/json',
+      responseSchema: quickColorSchema,
+      temperature: 0.3,
+    },
+  });
+
+  if (!response.text) {
+    throw new Error('Gemini API mengembalikan respons kosong.');
+  }
+  return JSON.parse(response.text);
+}
+

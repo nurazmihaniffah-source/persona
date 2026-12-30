@@ -5,6 +5,7 @@ import {
   verifyAdminRequest,
 } from '@/lib/firebase/admin';
 import { DEFAULT_PRICING_PACKAGES } from '@/lib/data/packages';
+import { DEFAULT_REGISTRATION_CONFIG } from '@/lib/data/registration-config';
 import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store';
 
 export async function GET(req: Request) {
@@ -12,6 +13,9 @@ export async function GET(req: Request) {
     if (isLocalDevMockAllowed()) {
       const devDb = getLocalDevDb();
       const payments = Array.from(devDb.payments.values());
+      const membershipOrders = Array.from(devDb.membershipOrders.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
       const analyses = Array.from(devDb.analyses.values()).map((a) => ({
         analysisId: a.analysisId,
         userId: a.userId,
@@ -33,11 +37,14 @@ export async function GET(req: Request) {
           totalAnalyses: analyses.length,
           totalRevenue,
           paidTransactions: payments.filter((p) => p.paymentStatus === 'paid').length,
+          pendingMemberships: membershipOrders.filter((m) => m.status === 'pending_verification').length,
           failedAiRuns: devDb.aiLogs.filter((l) => l.status === 'failed').length,
         },
         users: Array.from(devDb.users.values()),
         analyses,
         payments,
+        membershipOrders,
+        registrationConfig: devDb.registrationConfig,
         reports: [],
         packages: Array.from(devDb.packages.values()),
         promoCodes: Array.from(devDb.promoCodes.values()),
@@ -62,19 +69,32 @@ export async function GET(req: Request) {
 
   const { db } = getFirebaseAdmin();
 
-  const [usersSnap, analysesSnap, paymentsSnap, reportsSnap, packagesSnap, promosSnap, logsSnap, contentSnap] =
-    await Promise.all([
-      db.collection('users').orderBy('createdAt', 'desc').limit(100).get(),
-      db.collection('analyses').orderBy('createdAt', 'desc').limit(100).get(),
-      db.collection('payments').orderBy('createdAt', 'desc').limit(100).get(),
-      db.collection('reports').orderBy('createdAt', 'desc').limit(100).get(),
-      db.collection('packages').orderBy('sortOrder', 'asc').get(),
-      db.collection('promoCodes').orderBy('createdAt', 'desc').limit(50).get(),
-      db.collection('aiLogs').orderBy('createdAt', 'desc').limit(50).get(),
-      db.collection('siteContent').doc('landing').get(),
-    ]);
+  const [
+    usersSnap,
+    analysesSnap,
+    paymentsSnap,
+    reportsSnap,
+    packagesSnap,
+    promosSnap,
+    logsSnap,
+    contentSnap,
+    regConfigSnap,
+    membershipOrdersSnap,
+  ] = await Promise.all([
+    db.collection('users').orderBy('createdAt', 'desc').limit(100).get(),
+    db.collection('analyses').orderBy('createdAt', 'desc').limit(100).get(),
+    db.collection('payments').orderBy('createdAt', 'desc').limit(100).get(),
+    db.collection('reports').orderBy('createdAt', 'desc').limit(100).get(),
+    db.collection('packages').orderBy('sortOrder', 'asc').get(),
+    db.collection('promoCodes').orderBy('createdAt', 'desc').limit(50).get(),
+    db.collection('aiLogs').orderBy('createdAt', 'desc').limit(50).get(),
+    db.collection('siteContent').doc('landing').get(),
+    db.collection('siteContent').doc('registrationPayment').get(),
+    db.collection('membershipOrders').orderBy('createdAt', 'desc').limit(100).get(),
+  ]);
 
   const payments = paymentsSnap.docs.map((d) => d.data());
+  const membershipOrders = membershipOrdersSnap.docs.map((d) => d.data());
   const totalRevenue = payments
     .filter((p) => p.paymentStatus === 'paid')
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
@@ -99,11 +119,16 @@ export async function GET(req: Request) {
       totalAnalyses: analysesSnap.size,
       totalRevenue,
       paidTransactions: payments.filter((p) => p.paymentStatus === 'paid').length,
+      pendingMemberships: membershipOrders.filter((m) => m.status === 'pending_verification').length,
       failedAiRuns: logsSnap.docs.filter((d) => d.data().status === 'failed').length,
     },
     users: usersSnap.docs.map((d) => d.data()),
     analyses,
     payments,
+    membershipOrders,
+    registrationConfig: regConfigSnap.exists
+      ? { ...DEFAULT_REGISTRATION_CONFIG, ...regConfigSnap.data() }
+      : DEFAULT_REGISTRATION_CONFIG,
     reports: reportsSnap.docs.map((d) => d.data()),
     packages: packagesSnap.empty
       ? DEFAULT_PRICING_PACKAGES

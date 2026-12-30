@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, connection } from 'next/server';
 import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store';
 
 export async function GET() {
+  await connection();
   if (!isLocalDevMockAllowed()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }

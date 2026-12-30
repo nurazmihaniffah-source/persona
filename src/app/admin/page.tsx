@@ -14,16 +14,28 @@ import {
   RefreshCw,
   CheckCircle2,
   ExternalLink,
+  UserCheck,
+  Settings,
+  Plus,
+  Trash2,
+  Copy,
+  Check,
+  XCircle,
+  KeyRound,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { formatIDR } from '@/lib/data/packages';
+import { DEFAULT_REGISTRATION_CONFIG } from '@/lib/data/registration-config';
 import type {
   AILogEntry,
+  BankAccountInfo,
+  MembershipOrder,
   PaymentDocument,
   PricingPackage,
   PromoCode,
+  RegistrationPaymentConfig,
   UserProfile,
 } from '@/types/persona';
 
@@ -44,11 +56,14 @@ interface AdminOverviewData {
     totalAnalyses: number;
     totalRevenue: number;
     paidTransactions: number;
+    pendingMemberships?: number;
     failedAiRuns: number;
   };
   users: UserProfile[];
   analyses: AdminAnalysisRow[];
   payments: PaymentDocument[];
+  membershipOrders?: MembershipOrder[];
+  registrationConfig?: RegistrationPaymentConfig;
   packages: PricingPackage[];
   promoCodes: PromoCode[];
   aiLogs: AILogEntry[];
@@ -60,6 +75,8 @@ interface AdminOverviewData {
 }
 
 type AdminTab =
+  | 'memberships'
+  | 'reg_payment_settings'
   | 'transactions'
   | 'analyses'
   | 'packages'
@@ -68,13 +85,29 @@ type AdminTab =
   | 'content'
   | 'ai_logs';
 
+interface IssuedCredentialNotice {
+  orderId: string;
+  username: string;
+  email: string;
+  temporaryPassword: string;
+  emailSent: boolean;
+}
+
 export default function AdminDashboardPage() {
-  const { profile, loading: authLoading, isDemoMode, getIdToken } = useAuth();
+  const { profile, loading: authLoading, isDemoMode, getIdToken, enableDevDemoSession } = useAuth();
   const [data, setData] = useState<AdminOverviewData | null>(null);
-  const [tab, setTab] = useState<AdminTab>('transactions');
+  const [tab, setTab] = useState<AdminTab>('memberships');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [issuedCred, setIssuedCred] = useState<IssuedCredentialNotice | null>(null);
+  const [copiedCred, setCopiedCred] = useState(false);
+  const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
+
+  // Admin Registration & Payment Settings Editor state
+  const [regConfig, setRegConfig] = useState<RegistrationPaymentConfig>(DEFAULT_REGISTRATION_CONFIG);
+  const [benefitsText, setBenefitsText] = useState(DEFAULT_REGISTRATION_CONFIG.benefits.join('\n'));
+  const [savingRegConfig, setSavingRegConfig] = useState(false);
 
   // Promo form
   const [promoCode, setPromoCode] = useState('');
@@ -105,6 +138,12 @@ export default function AdminDashboardPage() {
         throw new Error(json.error || 'Gagal memuat data admin.');
       }
       setData(json as AdminOverviewData);
+
+      if (json.registrationConfig) {
+        const rc = json.registrationConfig as RegistrationPaymentConfig;
+        setRegConfig(rc);
+        setBenefitsText((rc.benefits || []).join('\n'));
+      }
       if (json.siteContent) {
         if (json.siteContent.heroHeadlineId) setHeroHeadlineId(json.siteContent.heroHeadlineId);
         if (json.siteContent.heroSubheadlineId)
@@ -116,7 +155,7 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [getIdToken]);
+  }, [getIdToken, isDemoMode]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -124,7 +163,11 @@ export default function AdminDashboardPage() {
     }
   }, [authLoading, fetchOverview]);
 
-  const runAdminAction = async (action: string, payload: Record<string, unknown>, successMsg: string) => {
+  const runAdminAction = async (
+    action: string,
+    payload: Record<string, unknown>,
+    successMsg: string
+  ) => {
     setNotice(null);
     try {
       const token = await getIdToken();
@@ -143,6 +186,138 @@ export default function AdminDashboardPage() {
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.');
     }
+  };
+
+  const handleSaveRegistrationConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingRegConfig(true);
+    setNotice(null);
+    try {
+      const token = await getIdToken();
+      const payload: RegistrationPaymentConfig = {
+        ...regConfig,
+        membershipPrice: Number(regConfig.membershipPrice) || 149000,
+        originalPrice: regConfig.originalPrice ? Number(regConfig.originalPrice) : undefined,
+        benefits: benefitsText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        updatedAt: new Date().toISOString(),
+      };
+      const res = await fetch('/api/admin/memberships', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'update_registration_config',
+          payload,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menyimpan pengaturan pendaftaran.');
+      setNotice('Pengaturan Pendaftaran Member & Pembayaran (QRIS / Transfer Bank) berhasil diperbarui!');
+      await fetchOverview();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan.');
+    } finally {
+      setSavingRegConfig(false);
+    }
+  };
+
+  const handleApproveMembership = async (orderId: string) => {
+    setNotice(null);
+    setIssuedCred(null);
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/admin/memberships', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'approve_membership',
+          payload: { orderId },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal memverifikasi pendaftaran.');
+
+      setIssuedCred({
+        orderId: json.orderId,
+        username: json.issuedUsername,
+        email: json.issuedEmail,
+        temporaryPassword: json.temporaryPassword,
+        emailSent: Boolean(json.emailSent),
+      });
+      setNotice(
+        `Pembayaran ${orderId} terverifikasi! Username & Password sementara telah dibuat${json.emailSent ? ' dan dikirim ke email member' : ''}.`
+      );
+      await fetchOverview();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Gagal memverifikasi order.');
+    }
+  };
+
+  const handleRejectMembership = async (orderId: string) => {
+    const reason = window.prompt('Alasan penolakan bukti pembayaran:', 'Nominal transfer belum sesuai');
+    if (reason === null) return;
+    try {
+      const token = await getIdToken();
+      const res = await fetch('/api/admin/memberships', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'reject_membership',
+          payload: { orderId, reason },
+        }),
+      });
+      if (!res.ok) throw new Error('Gagal menolak order.');
+      setNotice(`Pendaftaran ${orderId} ditandai ditolak.`);
+      await fetchOverview();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Gagal memperbarui status.');
+    }
+  };
+
+  const handleQrisImageUpload = (file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setRegConfig((prev) => ({ ...prev, qrisImageUrl: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const addBankAccount = () => {
+    const next: BankAccountInfo = {
+      id: `bank_${Date.now()}`,
+      bankName: 'Bank Baru',
+      accountNumber: '',
+      accountHolder: 'PERSONA ATELIER INDONESIA',
+    };
+    setRegConfig((prev) => ({ ...prev, bankAccounts: [...prev.bankAccounts, next] }));
+  };
+
+  const updateBankAccount = (id: string, field: keyof BankAccountInfo, value: string) => {
+    setRegConfig((prev) => ({
+      ...prev,
+      bankAccounts: prev.bankAccounts.map((b) => (b.id === id ? { ...b, [field]: value } : b)),
+    }));
+  };
+
+  const removeBankAccount = (id: string) => {
+    setRegConfig((prev) => ({
+      ...prev,
+      bankAccounts: prev.bankAccounts.filter((b) => b.id !== id),
+    }));
   };
 
   if (authLoading) {
@@ -168,20 +343,29 @@ export default function AdminDashboardPage() {
               PERSONA ADMINISTRATION
             </p>
             <h1 className="mt-2 font-editorial text-4xl font-medium text-espresso">
-              Atelier Operations &amp; Analytics
+              Atelier Operations, Pendaftaran &amp; Pembayaran
             </h1>
             <p className="mt-1 text-xs text-muted">
               Masuk sebagai: {profile?.email || 'Belum masuk'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={fetchOverview}
-            className="inline-flex items-center gap-2 rounded-full border border-espresso/20 bg-ivory-deep px-5 py-2.5 text-xs font-medium text-espresso hover:bg-beige"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Muat Ulang Data
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/daftar-member"
+              className="inline-flex items-center gap-1.5 rounded-full border border-espresso/20 bg-ivory px-4 py-2.5 text-xs font-medium text-espresso hover:bg-beige"
+            >
+              Lihat Halaman Pendaftaran
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={fetchOverview}
+              className="inline-flex items-center gap-2 rounded-full border border-espresso/20 bg-ivory-deep px-5 py-2.5 text-xs font-medium text-espresso hover:bg-beige"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Muat Ulang Data
+            </button>
+          </div>
         </div>
 
         {notice && (
@@ -191,28 +375,72 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        {/* Issued Credentials Box after Admin Approves a Member */}
+        {issuedCred && (
+          <div className="mt-5 rounded-3xl border-2 border-emerald-700/30 bg-emerald-50/80 p-6 text-xs text-emerald-950">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-emerald-900">
+                  <KeyRound className="h-4 w-4" />
+                  Akun Member Aktif — Username &amp; Password Sementara ({issuedCred.orderId})
+                </p>
+                <div className="mt-3 space-y-1 font-mono text-sm">
+                  <p>
+                    <strong>Username:</strong> {issuedCred.username}
+                  </p>
+                  <p>
+                    <strong>Email:</strong> {issuedCred.email}
+                  </p>
+                  <p>
+                    <strong>Password Sementara:</strong> {issuedCred.temporaryPassword}
+                  </p>
+                </div>
+                <p className="mt-2 text-[11px] text-emerald-900/80">
+                  {issuedCred.emailSent
+                    ? 'Email balasan berisi detail akun sementara telah dikirim otomatis ke member.'
+                    : 'Catat atau salin detail di atas untuk dikirim ke member (atau tes langsung di /auth/login pada Mode Localhost Dev).'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const text = `Akun Member PERSONA Anda Aktif!\nUsername: ${issuedCred.username}\nEmail: ${issuedCred.email}\nPassword Sementara: ${issuedCred.temporaryPassword}\nLogin di: ${window.location.origin}/auth/login`;
+                  await navigator.clipboard.writeText(text).catch(() => {});
+                  setCopiedCred(true);
+                  setTimeout(() => setCopiedCred(false), 1800);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-4 py-2 text-xs font-medium text-white"
+              >
+                {copiedCred ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCred ? 'Tersalin!' : 'Salin Detail Akun'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {error ? (
           <div className="surface-paper mt-8 rounded-3xl p-8 text-center">
             <AlertTriangle className="mx-auto h-9 w-9 text-amber-700" />
             <h2 className="mt-4 font-editorial text-2xl text-espresso">Akses Admin Diperlukan</h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-muted">{error}</p>
-            <p className="mx-auto mt-3 max-w-lg text-xs text-muted">
-              Pastikan akun Anda memiliki <code className="font-mono">role: &quot;admin&quot;</code>{' '}
-              di koleksi Firestore <code className="font-mono">users/</code> atau email Anda
-              terdaftar pada <code className="font-mono">ADMIN_BOOTSTRAP_EMAILS</code>.
-            </p>
-            <div className="mt-6 flex justify-center gap-3">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {process.env.NODE_ENV !== 'production' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    enableDevDemoSession('admin');
+                    setTimeout(() => fetchOverview(), 100);
+                  }}
+                  className="rounded-full bg-espresso px-6 py-2.5 text-xs font-medium text-ivory"
+                >
+                  Masuk Admin (Mode Localhost Dev)
+                </button>
+              )}
               <Link
                 href="/auth/login"
-                className="rounded-full bg-espresso px-6 py-2.5 text-xs font-medium text-ivory"
+                className="rounded-full border border-espresso/25 px-6 py-2.5 text-xs font-medium text-espresso"
               >
                 Masuk Akun Admin
-              </Link>
-              <Link
-                href="/"
-                className="rounded-full border border-espresso/20 px-6 py-2.5 text-xs font-medium text-espresso"
-              >
-                Kembali ke Beranda
               </Link>
             </div>
           </div>
@@ -224,6 +452,14 @@ export default function AdminDashboardPage() {
           <>
             {/* Top KPI Cards */}
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="surface-paper rounded-2xl p-5">
+                <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted">
+                  <UserCheck className="h-3.5 w-3.5" /> Menunggu Verifikasi
+                </p>
+                <p className="mt-2 font-editorial text-3xl text-espresso">
+                  {data.metrics.pendingMemberships ?? 0}
+                </p>
+              </div>
               <div className="surface-paper rounded-2xl p-5">
                 <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted">
                   <Users className="h-3.5 w-3.5" /> Total Pengguna
@@ -249,12 +485,6 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
               <div className="surface-paper rounded-2xl p-5">
-                <p className="text-[11px] uppercase tracking-wider text-muted">Transaksi Lunas</p>
-                <p className="mt-2 font-editorial text-3xl text-espresso">
-                  {data.metrics.paidTransactions}
-                </p>
-              </div>
-              <div className="surface-paper rounded-2xl p-5">
                 <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted">
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-700" /> AI Failures
                 </p>
@@ -267,17 +497,23 @@ export default function AdminDashboardPage() {
             {/* Admin Sub-Navigation */}
             <div className="mt-8 flex gap-2 overflow-x-auto pb-2">
               {[
-                { key: 'transactions', label: 'Transaksi Pembayaran' },
-                { key: 'analyses', label: 'Status Analisis & Laporan' },
+                {
+                  key: 'memberships',
+                  label: `Pendaftaran Member${(data.metrics.pendingMemberships ?? 0) > 0 ? ` (${data.metrics.pendingMemberships})` : ''}`,
+                },
+                { key: 'reg_payment_settings', label: 'Edit Pendaftaran & Pembayaran' },
+                { key: 'transactions', label: 'Transaksi' },
+                { key: 'analyses', label: 'Analisis & Laporan' },
                 { key: 'packages', label: 'Paket Harga' },
                 { key: 'promos', label: 'Kode Promo' },
                 { key: 'users', label: 'Pengguna & Role' },
-                { key: 'content', label: 'Konten Landing Page' },
+                { key: 'content', label: 'Konten Landing' },
                 { key: 'ai_logs', label: 'Monitor AI Logs' },
               ].map((t) => (
                 <button
                   key={t.key}
                   type="button"
+                  id={`admin-tab-${t.key}`}
                   onClick={() => setTab(t.key as AdminTab)}
                   className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${
                     tab === t.key
@@ -292,6 +528,426 @@ export default function AdminDashboardPage() {
 
             {/* Tab Panels */}
             <div className="surface-paper mt-5 overflow-hidden rounded-3xl p-6 sm:p-8">
+              {/* TAB 1: MEMBERSHIP APPROVAL QUEUE */}
+              {tab === 'memberships' && (
+                <div className="space-y-5">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-editorial text-2xl text-espresso">
+                      <UserCheck className="h-5 w-5" />
+                      Verifikasi Pembayaran Pendaftaran Member
+                    </h2>
+                    <p className="mt-1 text-xs text-muted">
+                      Cek bukti bayar QRIS / Transfer Bank dari pendaftar. Klik{' '}
+                      <strong>Verifikasi &amp; Buat Akun</strong> untuk otomatis membuat{' '}
+                      <strong>Username &amp; Password Sementara</strong> dan mengirimkannya via
+                      email.
+                    </p>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-espresso/10 text-[11px] uppercase tracking-wider text-muted">
+                        <tr>
+                          <th className="pb-3 pr-4">No. Order &amp; Tgl</th>
+                          <th className="pb-3 pr-4">Pendaftar</th>
+                          <th className="pb-3 pr-4">Metode &amp; Nominal</th>
+                          <th className="pb-3 pr-4">Bukti Bayar</th>
+                          <th className="pb-3 pr-4">Status</th>
+                          <th className="pb-3">Aksi Admin</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-espresso/10">
+                        {(data.membershipOrders || []).map((ord) => (
+                          <tr key={ord.orderId}>
+                            <td className="py-4 pr-4">
+                              <p className="font-mono font-semibold text-espresso">{ord.orderId}</p>
+                              <p className="text-[11px] text-muted">
+                                {new Date(ord.createdAt).toLocaleString('id-ID')}
+                              </p>
+                            </td>
+                            <td className="py-4 pr-4">
+                              <p className="font-medium text-charcoal">{ord.fullName}</p>
+                              <p className="text-muted">{ord.email}</p>
+                              {ord.whatsapp && <p className="text-[11px] text-muted">WA: {ord.whatsapp}</p>}
+                              {ord.issuedUsername && (
+                                <p className="mt-1 font-mono text-[11px] text-emerald-800">
+                                  User: {ord.issuedUsername}
+                                </p>
+                              )}
+                            </td>
+                            <td className="py-4 pr-4">
+                              <p className="font-medium uppercase text-espresso">
+                                {ord.paymentMethod === 'qris' ? 'QRIS' : 'Transfer Bank'}
+                              </p>
+                              {ord.selectedBank && (
+                                <p className="text-[11px] text-muted">{ord.selectedBank}</p>
+                              )}
+                              <p className="mt-0.5 font-semibold text-charcoal">
+                                {formatIDR(ord.amount)}
+                              </p>
+                            </td>
+                            <td className="py-4 pr-4">
+                              {ord.proofImageDataUrl ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewProofUrl(ord.proofImageDataUrl || null)}
+                                  className="rounded-lg border border-espresso/20 bg-ivory px-3 py-1.5 text-[11px] font-medium text-espresso hover:bg-beige"
+                                >
+                                  Lihat Bukti
+                                </button>
+                              ) : (
+                                <span className="text-muted">-</span>
+                              )}
+                            </td>
+                            <td className="py-4 pr-4">
+                              <span
+                                className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                                  ord.status === 'approved'
+                                    ? 'bg-emerald-50 text-emerald-800'
+                                    : ord.status === 'rejected'
+                                      ? 'bg-red-50 text-red-800'
+                                      : 'bg-amber-50 text-amber-900'
+                                }`}
+                              >
+                                {ord.status === 'approved'
+                                  ? 'Terverifikasi (Aktif)'
+                                  : ord.status === 'rejected'
+                                    ? 'Ditolak'
+                                    : 'Menunggu Verifikasi'}
+                              </span>
+                            </td>
+                            <td className="py-4">
+                              {ord.status === 'pending_verification' ? (
+                                <div className="flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApproveMembership(ord.orderId)}
+                                    className="inline-flex items-center gap-1 rounded-full bg-espresso px-3.5 py-1.5 text-[11px] font-medium text-ivory hover:bg-espresso-deep"
+                                  >
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    Verifikasi &amp; Buat Akun
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRejectMembership(ord.orderId)}
+                                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-[11px] text-red-800 hover:bg-red-50"
+                                  >
+                                    <XCircle className="h-3 w-3" />
+                                    Tolak
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-muted">Selesai</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                        {(!data.membershipOrders || data.membershipOrders.length === 0) && (
+                          <tr>
+                            <td colSpan={6} className="py-10 text-center text-muted">
+                              Belum ada pendaftaran member masuk. Coba kirim pendaftaran melalui{' '}
+                              <Link href="/daftar-member" className="text-espresso underline">
+                                /daftar-member
+                              </Link>
+                              .
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: ADMIN EDITOR FOR REGISTRATION & PAYMENT (QRIS / BANK TRANSFER) */}
+              {tab === 'reg_payment_settings' && (
+                <form onSubmit={handleSaveRegistrationConfig} className="space-y-8">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="flex items-center gap-2 font-editorial text-2xl text-espresso">
+                        <Settings className="h-5 w-5" />
+                        Edit Halaman Pendaftaran Member &amp; Pembayaran
+                      </h2>
+                      <p className="mt-1 text-xs text-muted">
+                        Semua perubahan di sini langsung tampil secara real-time di halaman{' '}
+                        <Link href="/daftar-member" className="text-espresso underline">
+                          /daftar-member
+                        </Link>
+                        .
+                      </p>
+                    </div>
+                    <button
+                      type="submit"
+                      id="admin-save-reg-config-btn"
+                      disabled={savingRegConfig}
+                      className="rounded-full bg-espresso px-6 py-2.5 text-xs font-medium text-ivory hover:bg-espresso-deep disabled:opacity-50"
+                    >
+                      {savingRegConfig ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                    </button>
+                  </div>
+
+                  {/* Section 1: Registration Copy & Pricing */}
+                  <div className="grid gap-4 rounded-2xl border border-espresso/10 bg-ivory p-5 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+                        1. Informasi &amp; Biaya Pendaftaran Member
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-espresso">Judul Halaman</label>
+                      <input
+                        type="text"
+                        value={regConfig.pageTitle}
+                        onChange={(e) => setRegConfig({ ...regConfig, pageTitle: e.target.value })}
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-espresso">
+                        Nama Paket Membership
+                      </label>
+                      <input
+                        type="text"
+                        value={regConfig.membershipName}
+                        onChange={(e) =>
+                          setRegConfig({ ...regConfig, membershipName: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-espresso">
+                        Subjudul / Deskripsi Pendaftaran
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={regConfig.pageSubtitle}
+                        onChange={(e) =>
+                          setRegConfig({ ...regConfig, pageSubtitle: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-espresso">
+                        Biaya Pendaftaran (IDR)
+                      </label>
+                      <input
+                        type="number"
+                        min={10000}
+                        value={regConfig.membershipPrice}
+                        onChange={(e) =>
+                          setRegConfig({
+                            ...regConfig,
+                            membershipPrice: Number(e.target.value || 0),
+                          })
+                        }
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-espresso">
+                        Harga Coret / Asli (IDR, opsional)
+                      </label>
+                      <input
+                        type="number"
+                        value={regConfig.originalPrice || ''}
+                        onChange={(e) =>
+                          setRegConfig({
+                            ...regConfig,
+                            originalPrice: e.target.value ? Number(e.target.value) : undefined,
+                          })
+                        }
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-espresso">
+                        Daftar Benefit Member (1 baris = 1 poin)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={benefitsText}
+                        onChange={(e) => setBenefitsText(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Section 2: QRIS Settings */}
+                  <div className="space-y-4 rounded-2xl border border-espresso/10 bg-ivory p-5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+                        2. Pengaturan Pembayaran QRIS
+                      </p>
+                      <label className="flex items-center gap-2 text-xs font-medium text-espresso">
+                        <input
+                          type="checkbox"
+                          checked={regConfig.enableQris}
+                          onChange={(e) =>
+                            setRegConfig({ ...regConfig, enableQris: e.target.checked })
+                          }
+                        />
+                        Aktifkan QRIS
+                      </label>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-medium text-espresso">
+                          Nama Merchant QRIS
+                        </label>
+                        <input
+                          type="text"
+                          value={regConfig.qrisMerchantName}
+                          onChange={(e) =>
+                            setRegConfig({ ...regConfig, qrisMerchantName: e.target.value })
+                          }
+                          className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-espresso">
+                          URL Gambar QRIS atau Unggah Gambar QRIS
+                        </label>
+                        <div className="mt-1 flex gap-2">
+                          <input
+                            type="text"
+                            value={regConfig.qrisImageUrl}
+                            onChange={(e) =>
+                              setRegConfig({ ...regConfig, qrisImageUrl: e.target.value })
+                            }
+                            placeholder="https://... atau klik Unggah"
+                            className="w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3 py-2 text-xs"
+                          />
+                          <label className="shrink-0 cursor-pointer rounded-xl border border-espresso/20 bg-beige px-3 py-2 text-[11px] font-medium text-espresso">
+                            Unggah
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="hidden"
+                              onChange={(e) => handleQrisImageUpload(e.target.files?.[0] || null)}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-medium text-espresso">
+                          Instruksi Pembayaran QRIS
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={regConfig.qrisInstructions}
+                          onChange={(e) =>
+                            setRegConfig({ ...regConfig, qrisInstructions: e.target.value })
+                          }
+                          className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 3: Bank Transfer Accounts */}
+                  <div className="space-y-4 rounded-2xl border border-espresso/10 bg-ivory p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+                        3. Pengaturan Transfer Bank (Rekening Tujuan)
+                      </p>
+                      <div className="flex items-center gap-4">
+                        <label className="flex items-center gap-2 text-xs font-medium text-espresso">
+                          <input
+                            type="checkbox"
+                            checked={regConfig.enableBankTransfer}
+                            onChange={(e) =>
+                              setRegConfig({ ...regConfig, enableBankTransfer: e.target.checked })
+                            }
+                          />
+                          Aktifkan Transfer Bank
+                        </label>
+                        <button
+                          type="button"
+                          onClick={addBankAccount}
+                          className="inline-flex items-center gap-1 rounded-full border border-espresso/20 bg-[#FCFBF8] px-3 py-1 text-[11px] font-medium text-espresso hover:bg-beige"
+                        >
+                          <Plus className="h-3 w-3" /> Tambah Rekening
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {regConfig.bankAccounts.map((bank) => (
+                        <div
+                          key={bank.id}
+                          className="grid gap-2.5 rounded-xl border border-espresso/10 bg-[#FCFBF8] p-3.5 sm:grid-cols-12"
+                        >
+                          <input
+                            type="text"
+                            value={bank.bankName}
+                            onChange={(e) => updateBankAccount(bank.id, 'bankName', e.target.value)}
+                            placeholder="Nama Bank (mis. Bank BCA)"
+                            className="rounded-lg border border-espresso/15 bg-ivory px-3 py-2 text-xs sm:col-span-3"
+                          />
+                          <input
+                            type="text"
+                            value={bank.accountNumber}
+                            onChange={(e) =>
+                              updateBankAccount(bank.id, 'accountNumber', e.target.value)
+                            }
+                            placeholder="Nomor Rekening"
+                            className="rounded-lg border border-espresso/15 bg-ivory px-3 py-2 font-mono text-xs sm:col-span-4"
+                          />
+                          <input
+                            type="text"
+                            value={bank.accountHolder}
+                            onChange={(e) =>
+                              updateBankAccount(bank.id, 'accountHolder', e.target.value)
+                            }
+                            placeholder="Atas Nama"
+                            className="rounded-lg border border-espresso/15 bg-ivory px-3 py-2 text-xs sm:col-span-4"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeBankAccount(bank.id)}
+                            className="inline-flex items-center justify-center rounded-lg border border-red-200 px-2 py-2 text-red-800 hover:bg-red-50 sm:col-span-1"
+                            title="Hapus Rekening"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-espresso">
+                        Instruksi Transfer Bank
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={regConfig.bankTransferInstructions}
+                        onChange={(e) =>
+                          setRegConfig({ ...regConfig, bankTransferInstructions: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-espresso">
+                        Pesan Konfirmasi Email &amp; Aktivasi
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={regConfig.confirmationNote}
+                        onChange={(e) =>
+                          setRegConfig({ ...regConfig, confirmationNote: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-xl border border-espresso/15 bg-[#FCFBF8] px-3.5 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                </form>
+              )}
+
               {tab === 'transactions' && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -299,7 +955,7 @@ export default function AdminDashboardPage() {
                       <tr>
                         <th className="pb-3 pr-4">Order ID</th>
                         <th className="pb-3 pr-4">Paket</th>
-                        <th className="pb-3 pr-4">Gateway</th>
+                        <th className="pb-3 pr-4">Metode</th>
                         <th className="pb-3 pr-4">Nominal</th>
                         <th className="pb-3 pr-4">Status</th>
                         <th className="pb-3">Tanggal</th>
@@ -310,7 +966,7 @@ export default function AdminDashboardPage() {
                         <tr key={p.paymentId}>
                           <td className="py-3.5 pr-4 font-mono">{p.orderId}</td>
                           <td className="py-3.5 pr-4">{p.packageName}</td>
-                          <td className="py-3.5 pr-4 uppercase">{p.paymentGateway}</td>
+                          <td className="py-3.5 pr-4 uppercase">{p.paymentMethod || p.paymentGateway}</td>
                           <td className="py-3.5 pr-4 font-medium">{formatIDR(p.amount)}</td>
                           <td className="py-3.5 pr-4">
                             <span className="rounded-full bg-ivory-deep px-2.5 py-1 font-medium capitalize text-espresso">
@@ -354,9 +1010,7 @@ export default function AdminDashboardPage() {
                           <td className="py-3.5 pr-4">{a.clientName}</td>
                           <td className="py-3.5 pr-4">{a.season}</td>
                           <td className="py-3.5 pr-4 capitalize">{a.analysisStatus}</td>
-                          <td className="py-3.5 pr-4">
-                            {a.isUnlocked ? 'Terbuka' : 'Terkunci'}
-                          </td>
+                          <td className="py-3.5 pr-4">{a.isUnlocked ? 'Terbuka' : 'Terkunci'}</td>
                           <td className="py-3.5">
                             <Link
                               href={`/report/${a.analysisId}`}
@@ -389,7 +1043,7 @@ export default function AdminDashboardPage() {
                       }
                       className="rounded-full border border-espresso/20 px-4 py-2 text-xs font-medium text-espresso hover:bg-beige"
                     >
-                      Sinkronkan Paket Bawaan ke Firestore
+                      Sinkronkan Paket Bawaan
                     </button>
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
@@ -540,8 +1194,9 @@ export default function AdminDashboardPage() {
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-espresso/10 text-[11px] uppercase tracking-wider text-muted">
                       <tr>
-                        <th className="pb-3 pr-4">Nama</th>
+                        <th className="pb-3 pr-4">Nama &amp; Username</th>
                         <th className="pb-3 pr-4">Email</th>
+                        <th className="pb-3 pr-4">Status Member</th>
                         <th className="pb-3 pr-4">Role</th>
                         <th className="pb-3">Aksi</th>
                       </tr>
@@ -549,8 +1204,16 @@ export default function AdminDashboardPage() {
                     <tbody className="divide-y divide-espresso/10">
                       {data.users.map((u) => (
                         <tr key={u.uid}>
-                          <td className="py-3 pr-4 font-medium">{u.fullName}</td>
+                          <td className="py-3 pr-4">
+                            <p className="font-medium">{u.fullName}</p>
+                            {u.username && (
+                              <p className="font-mono text-[11px] text-muted">@{u.username}</p>
+                            )}
+                          </td>
                           <td className="py-3 pr-4 text-muted">{u.email}</td>
+                          <td className="py-3 pr-4 capitalize">
+                            {u.membershipStatus === 'active' ? 'Member Aktif' : 'Belum Member'}
+                          </td>
                           <td className="py-3 pr-4 uppercase">{u.role}</td>
                           <td className="py-3">
                             <button
@@ -617,7 +1280,7 @@ export default function AdminDashboardPage() {
                       type="text"
                       value={announcementBanner}
                       onChange={(e) => setAnnouncementBanner(e.target.value)}
-                      placeholder="Contoh: Promo Akhir Tahun — Gunakan kode PERSONA20"
+                      placeholder="Contoh: Promo Member Baru — Cek Personal Color Gratis"
                       className="mt-1 w-full rounded-xl border border-espresso/15 bg-ivory px-4 py-2.5 text-sm"
                     />
                   </div>
@@ -681,6 +1344,38 @@ export default function AdminDashboardPage() {
               )}
             </div>
           </>
+        )}
+
+        {/* Modal preview for uploaded payment proof */}
+        {previewProofUrl && (
+          <div
+            onClick={() => setPreviewProofUrl(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-lg rounded-3xl bg-ivory p-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between pb-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-espresso">
+                  Bukti Pembayaran Pendaftar
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPreviewProofUrl(null)}
+                  className="text-xs text-muted hover:text-espresso"
+                >
+                  Tutup
+                </button>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewProofUrl}
+                alt="Bukti pembayaran"
+                className="max-h-[70vh] w-full rounded-2xl object-contain"
+              />
+            </div>
+          </div>
         )}
       </main>
 

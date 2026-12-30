@@ -241,7 +241,11 @@ function AnalyzeWizardContent() {
         }
       }
 
-      router.push(`/checkout/${analysisId}?package=${preferredPackage}`);
+      if (payload.isUnlocked) {
+        router.push(`/report/${analysisId}`);
+      } else {
+        router.push(`/checkout/${analysisId}?package=${preferredPackage}`);
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -265,38 +269,45 @@ function AnalyzeWizardContent() {
   if (!profile && !user) {
     return (
       <div className="mx-auto max-w-xl px-5 py-24 text-center">
-        <p className="editorial-kicker">PRIVASI &amp; KEAMANAN FOTO WAJAH</p>
+        <p className="editorial-kicker">ANALISIS LENGKAP KHUSUS MEMBER</p>
         <h1 className="mt-3 font-editorial text-4xl text-espresso">
-          Masuk Sebelum Mengunggah Foto Anda
+          Login Member untuk Analisis Lengkap 12 Bagian
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Karena foto wajah Anda merupakan data pribadi sensitif, Anda perlu masuk ke akun PERSONA
-          agar foto tersimpan privat hanya untuk Anda dan laporan tersimpan permanen.
+          Belum menjadi member? Anda bisa mencoba <strong>Cek Personal Color Gratis (1 Foto)</strong>{' '}
+          terlebih dahulu, lalu daftar Member via QRIS / Transfer Bank untuk menerima Username &amp;
+          Password sementara di email Anda.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/cek-warna"
+            className="rounded-full bg-espresso px-7 py-3.5 text-sm font-medium text-ivory"
+          >
+            Cek Personal Color Gratis (1 Foto)
+          </Link>
+          <Link
+            href="/daftar-member"
+            className="rounded-full border border-espresso/30 bg-ivory-deep px-6 py-3.5 text-sm font-medium text-espresso"
+          >
+            Daftar Member (QRIS / Transfer)
+          </Link>
+          <Link
+            href="/auth/login"
+            className="rounded-full border border-espresso/25 px-6 py-3.5 text-sm font-medium text-espresso"
+          >
+            Login Member
+          </Link>
           {isDevDemoModeEnabled && (
             <button
               type="button"
               id="analyze-dev-quick-start"
               onClick={() => enableDevDemoSession('user')}
-              className="inline-flex items-center gap-2 rounded-full bg-espresso px-7 py-3.5 text-sm font-medium text-ivory"
+              className="inline-flex items-center gap-2 rounded-full border border-nude-deep bg-beige px-6 py-3 text-xs font-medium text-espresso"
             >
-              <Sparkles className="h-4 w-4" />
-              Mulai Cepat (Mode Localhost Dev)
+              <Sparkles className="h-3.5 w-3.5" />
+              Dev: Masuk Cepat sebagai Member
             </button>
           )}
-          <Link
-            href="/auth/register"
-            className="rounded-full bg-espresso px-7 py-3.5 text-sm font-medium text-ivory"
-          >
-            Buat Akun Gratis
-          </Link>
-          <Link
-            href="/auth/login"
-            className="rounded-full border border-espresso/25 px-7 py-3.5 text-sm font-medium text-espresso"
-          >
-            Masuk ke Akun
-          </Link>
         </div>
       </div>
     );
