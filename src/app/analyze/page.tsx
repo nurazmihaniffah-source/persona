@@ -19,6 +19,7 @@ import { PhotoUploadStep } from '@/components/analyze/PhotoUploadStep';
 import { QuestionnaireStep } from '@/components/analyze/QuestionnaireStep';
 import { useAuth } from '@/context/AuthContext';
 import { getFirebaseClient, isDevDemoModeEnabled } from '@/lib/firebase/client';
+import { parseJsonResponse, buildResponseError } from '@/lib/utils/safe-json';
 import type { PhotoReference, PhotoSlot, QuestionnaireData } from '@/types/persona';
 
 const WIZARD_STEPS = [
@@ -170,20 +171,24 @@ function AnalyzeWizardContent() {
       const now = new Date().toISOString();
 
       if (db && user) {
-        await setDoc(doc(db, 'analyses', analysisId), {
-          analysisId,
-          userId: user.uid,
-          photoReferences: photos,
-          questionnaire,
-          consent: {
-            ...consent,
-            consentedAt: now,
-          },
-          analysisStatus: 'uploading',
-          isUnlocked: false,
-          createdAt: now,
-          updatedAt: now,
-        });
+        try {
+          await setDoc(doc(db, 'analyses', analysisId), {
+            analysisId,
+            userId: user.uid,
+            photoReferences: photos,
+            questionnaire,
+            consent: {
+              ...consent,
+              consentedAt: now,
+            },
+            analysisStatus: 'uploading',
+            isUnlocked: false,
+            createdAt: now,
+            updatedAt: now,
+          });
+        } catch (draftErr) {
+          console.warn('Client draft write skipped; server Admin SDK will persist analysis:', draftErr);
+        }
       }
 
       const idToken = await getIdToken();
@@ -206,11 +211,24 @@ function AnalyzeWizardContent() {
         }),
       });
 
-      const payload = await res.json();
+      const { data: payload, rawText } = await parseJsonResponse<{
+        status?: string;
+        betterPhotoGuidance?: string;
+        previewTeaser?: unknown;
+        confidenceLevels?: unknown;
+        isUnlocked?: boolean;
+        unlocked?: boolean;
+        error?: string;
+      }>(res);
 
-      if (!res.ok) {
+      if (!res.ok || !payload) {
         throw new Error(
-          payload.error || 'Terjadi kendala saat menjalankan mesin analisis AI.'
+          buildResponseError(
+            res,
+            payload,
+            rawText,
+            'Terjadi kendala saat menjalankan mesin analisis AI.'
+          )
         );
       }
 

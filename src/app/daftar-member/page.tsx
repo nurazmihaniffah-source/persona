@@ -21,6 +21,7 @@ import { Footer } from '@/components/layout/Footer';
 import { DEFAULT_REGISTRATION_CONFIG } from '@/lib/data/registration-config';
 import { formatIDR } from '@/lib/data/packages';
 import { compressImageFile } from '@/lib/utils/compress-image';
+import { parseJsonResponse, buildResponseError } from '@/lib/utils/safe-json';
 import type { RegistrationPaymentConfig } from '@/types/persona';
 
 function DaftarMemberContent() {
@@ -120,9 +121,17 @@ function DaftarMemberContent() {
           quickAnalysisSeason: quickSeason || undefined,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Gagal mengirim pendaftaran member.');
+      const { data: json, rawText } = await parseJsonResponse<{
+        orderId: string;
+        amount: number;
+        confirmationMessage: string;
+        devSimulated?: boolean;
+        error?: string;
+      }>(res);
+      if (!res.ok || !json) {
+        throw new Error(
+          buildResponseError(res, json, rawText, 'Gagal mengirim pendaftaran member.')
+        );
       }
       setSubmittedOrder({
         orderId: json.orderId,

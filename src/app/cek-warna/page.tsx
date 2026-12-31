@@ -18,6 +18,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ColorSwatchCard } from '@/components/ui/ColorSwatchCard';
 import { compressImageFile } from '@/lib/utils/compress-image';
+import { parseJsonResponse, buildResponseError } from '@/lib/utils/safe-json';
 import type { QuickColorTeaserResult } from '@/types/persona';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -96,11 +97,14 @@ export default function QuickPersonalColorPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(imagePayload),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Gagal membaca warna personal.');
+      const { data: json, rawText } = await parseJsonResponse<{
+        result?: QuickColorTeaserResult;
+        error?: string;
+      }>(res);
+      if (!res.ok || !json?.result) {
+        throw new Error(buildResponseError(res, json, rawText, 'Gagal membaca warna personal.'));
       }
-      setResult(json.result as QuickColorTeaserResult);
+      setResult(json.result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan saat menganalisis foto.');
     } finally {

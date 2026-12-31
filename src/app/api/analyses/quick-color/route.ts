@@ -18,7 +18,16 @@ const quickColorRequestSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    let body: unknown = null;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Data foto tidak valid atau terlalu besar. Coba pilih foto lain.' },
+        { status: 400 }
+      );
+    }
+
     const parsed = quickColorRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -27,15 +36,19 @@ export async function POST(req: Request) {
       );
     }
 
-    // Basic IP-based rate limiting in production when Firebase Admin is configured
+    // Best-effort IP-based rate limiting when Firestore is ready (never block free check on DB init errors)
     if (isFirebaseAdminConfigured()) {
-      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'guest';
-      const rl = await checkRateLimit(`quick_color_${ip}`, 10, 60 * 60 * 1000);
-      if (!rl.allowed) {
-        return NextResponse.json(
-          { error: `Batas cek warna gratis tercapai. Coba lagi dalam ${rl.retryAfterSec} detik.` },
-          { status: 429 }
-        );
+      try {
+        const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'guest';
+        const rl = await checkRateLimit(`quick_color_${ip}`, 20, 60 * 60 * 1000);
+        if (!rl.allowed) {
+          return NextResponse.json(
+            { error: `Batas cek warna gratis tercapai. Coba lagi dalam ${rl.retryAfterSec} detik.` },
+            { status: 429 }
+          );
+        }
+      } catch (rlErr) {
+        console.warn('Quick color rate limit skipped:', rlErr);
       }
     }
 

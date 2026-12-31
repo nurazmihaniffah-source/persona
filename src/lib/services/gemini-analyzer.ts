@@ -314,6 +314,15 @@ function createGeminiClient(apiKey: string): GoogleGenAI {
   return new GoogleGenAI({ apiKey: cleanKey });
 }
 
+function parseModelJson<T>(rawText: string): T {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned) as T;
+}
+
 export async function runGeminiPersonalAnalysis(
   images: ImageInputPart[],
   questionnaire: QuestionnaireData
@@ -367,10 +376,10 @@ export async function runGeminiPersonalAnalysis(
     throw new Error('Gemini API mengembalikan respons kosong.');
   }
 
-  const parsed = JSON.parse(rawText) as {
+  const parsed = parseModelJson<{
     confidenceLevels: ConfidenceSummary;
     aiAnalysis?: AIAnalysisResult;
-  };
+  }>(rawText);
 
   if (parsed.confidenceLevels.needsBetterPhoto || !parsed.aiAnalysis) {
     return {
@@ -483,6 +492,6 @@ export async function runGeminiQuickColorOnly(image: {
   if (!response.text) {
     throw new Error('Gemini API mengembalikan respons kosong.');
   }
-  return JSON.parse(response.text);
+  return parseModelJson(response.text);
 }
 

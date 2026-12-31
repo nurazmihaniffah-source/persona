@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   serverExternalPackages: ['firebase-admin', '@google-cloud/firestore', '@google/genai', 'pdf-lib'],
   turbopack: {
     rules: {
