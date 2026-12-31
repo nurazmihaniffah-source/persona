@@ -1,15 +1,13 @@
 import { NextResponse } from 'next/server';
-import { connection } from 'next/server';
-import { getFirebaseAdmin, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/health
- * Safe non-secret diagnostic endpoint to verify Vercel env vars, Firestore connectivity,
- * and Gemini API key presence. Never exposes secret values.
+ * Zero-dependency top-level diagnostic endpoint so even if firebase-admin or @google/genai
+ * fails to import on Vercel, this route still returns HTTP 200 JSON with the exact error.
  */
 export async function GET() {
-  await connection();
-
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
   const geminiConfigured = Boolean(geminiKey && !geminiKey.startsWith('your-'));
   const geminiKeyType = !geminiConfigured
@@ -24,29 +22,49 @@ export async function GET() {
       !process.env.NEXT_PUBLIC_FIREBASE_API_KEY.startsWith('your-')
   );
 
-  const firebaseAdminConfigured = isFirebaseAdminConfigured();
+  let firebaseAdminConfigured = false;
+  let adminImportError: string | null = null;
   let firestoreReachable = false;
   let firestoreError: string | null = null;
+  let geminiImportOk = false;
+  let geminiImportError: string | null = null;
 
-  if (firebaseAdminConfigured) {
-    try {
-      const { db } = getFirebaseAdmin();
-      await db.collection('siteContent').doc('registration').get();
-      firestoreReachable = true;
-    } catch (err) {
-      firestoreError = err instanceof Error ? err.message : 'Firestore error';
+  try {
+    const adminMod = await import('@/lib/firebase/admin');
+    firebaseAdminConfigured = adminMod.isFirebaseAdminConfigured();
+    if (firebaseAdminConfigured) {
+      try {
+        const { db } = adminMod.getFirebaseAdmin();
+        await db.collection('siteContent').doc('registrationPayment').get();
+        firestoreReachable = true;
+      } catch (err) {
+        firestoreError = err instanceof Error ? err.message : String(err);
+      }
     }
+  } catch (err) {
+    adminImportError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  }
+
+  try {
+    await import('@google/genai');
+    geminiImportOk = true;
+  } catch (err) {
+    geminiImportError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
   }
 
   return NextResponse.json({
     ok: true,
+    nodeVersion: process.version,
     timestamp: new Date().toISOString(),
     firebaseClientConfigured,
     firebaseAdminConfigured,
+    adminImportError,
     firestoreReachable,
     firestoreError,
     geminiConfigured,
     geminiKeyType,
+    geminiImportOk,
+    geminiImportError,
     geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
     adminBootstrapConfigured: Boolean(process.env.ADMIN_BOOTSTRAP_EMAILS),
   });
