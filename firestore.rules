@@ -65,12 +65,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Reports collection - readable by owner ONLY when unlocked by verified payment
+    // Reports collection - readable by owner ONLY when unlocked/ready after verified payment
     match /reports/{reportId} {
       allow read: if isAdmin() || (
         isSignedIn()
         && resource.data.userId == request.auth.uid
-        && resource.data.reportStatus == 'unlocked'
+        && resource.data.reportStatus in ['unlocked', 'ready']
       );
       allow write: if false;
     }
