@@ -28,11 +28,17 @@ export function getFirebaseAdmin(): {
     if (getApps().length > 0) {
       adminApp = getApps()[0];
     } else {
+      const rawKey = process.env.FIREBASE_PRIVATE_KEY || '';
+      const normalizedPrivateKey = rawKey
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .replace(/\\n/g, '\n');
+
       adminApp = initializeApp({
         credential: cert({
           projectId: process.env.FIREBASE_PROJECT_ID,
           clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-          privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+          privateKey: normalizedPrivateKey,
         }),
       });
     }
