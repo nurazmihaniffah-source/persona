@@ -3,6 +3,7 @@ import { getAuth, type Auth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
 let adminApp: App | null = null;
+let firestoreInstance: Firestore | null = null;
 
 export function isFirebaseAdminConfigured(): boolean {
   return Boolean(
@@ -44,10 +45,19 @@ export function getFirebaseAdmin(): {
     }
   }
 
+  if (!firestoreInstance) {
+    firestoreInstance = getFirestore(adminApp);
+    try {
+      firestoreInstance.settings({ ignoreUndefinedProperties: true });
+    } catch {
+      // Already initialized on hot reload
+    }
+  }
+
   return {
     app: adminApp,
     auth: getAuth(adminApp),
-    db: getFirestore(adminApp),
+    db: firestoreInstance,
   };
 }
 
