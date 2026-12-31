@@ -21,15 +21,7 @@ export async function DELETE(req: Request) {
   const body = await req.json().catch(() => ({}));
   const scope = body?.scope === 'full_account' ? 'full_account' : 'photos_only';
 
-  const { db, storage, auth } = getFirebaseAdmin();
-  const bucket = storage.bucket();
-
-  // 1. Delete all user uploaded photos in Firebase Storage under users/{uid}/
-  try {
-    await bucket.deleteFiles({ prefix: `users/${decoded.uid}/` });
-  } catch (err) {
-    console.error('Error deleting user storage files:', err);
-  }
+  const { db, auth } = getFirebaseAdmin();
 
   // Strip photoReferences from user analyses
   const analysesSnap = await db
@@ -50,13 +42,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ deleted: 'photos_only' });
   }
 
-  // 2. Full account & personal data deletion
-  try {
-    await bucket.deleteFiles({ prefix: `reports/${decoded.uid}/` });
-  } catch {
-    // ignore if no reports exist
-  }
-
+  // Full account & personal data deletion
   analysesSnap.docs.forEach((docSnap) => batch.delete(docSnap.ref));
 
   const reportsSnap = await db

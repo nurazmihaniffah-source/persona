@@ -1,7 +1,6 @@
 import { initializeApp, getApps, cert, type App } from 'firebase-admin/app';
 import { getAuth, type Auth, type DecodedIdToken } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
-import { getStorage, type Storage } from 'firebase-admin/storage';
 
 let adminApp: App | null = null;
 
@@ -18,7 +17,6 @@ export function getFirebaseAdmin(): {
   app: App;
   auth: Auth;
   db: Firestore;
-  storage: Storage;
 } {
   if (!isFirebaseAdminConfigured()) {
     throw new Error(
@@ -36,9 +34,6 @@ export function getFirebaseAdmin(): {
           clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
           privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
         }),
-        storageBucket:
-          process.env.FIREBASE_STORAGE_BUCKET ||
-          process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
       });
     }
   }
@@ -47,7 +42,6 @@ export function getFirebaseAdmin(): {
     app: adminApp,
     auth: getAuth(adminApp),
     db: getFirestore(adminApp),
-    storage: getStorage(adminApp),
   };
 }
 

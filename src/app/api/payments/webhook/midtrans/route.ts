@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 403 });
     }
 
-    const { db, storage } = getFirebaseAdmin();
+    const { db } = getFirebaseAdmin();
     const paymentQuery = await db
       .collection('payments')
       .where('orderId', '==', order_id)
@@ -124,7 +124,7 @@ export async function POST(req: Request) {
       return { alreadyProcessed: false, shouldUnlock: true, payment, reportId };
     });
 
-    // 3. Post-unlock: Generate PDF, upload privately to Firebase Storage, and email client
+    // 3. Post-unlock: Generate PDF in-memory and email directly to client (no Firebase Storage needed)
     if (unlockContext.shouldUnlock && unlockContext.reportId) {
       const { payment, reportId } = unlockContext;
       try {
@@ -148,16 +148,7 @@ export async function POST(req: Request) {
             confidence: analysisDoc.confidenceLevels as ConfidenceSummary | undefined,
           });
 
-          const pdfPath = `reports/${payment.userId}/${reportId}.pdf`;
-          await storage.bucket().file(pdfPath).save(Buffer.from(pdfBytes), {
-            contentType: 'application/pdf',
-            metadata: {
-              cacheControl: 'private, max-age=0',
-            },
-          });
-
           await db.collection('reports').doc(reportId).update({
-            pdfStoragePath: pdfPath,
             reportStatus: 'ready',
             emailedAt: clientEmail ? new Date().toISOString() : null,
           });

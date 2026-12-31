@@ -11,13 +11,7 @@ import {
   ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-} from 'firebase/storage';
-import { getFirebaseClient } from '@/lib/firebase/client';
+import { compressImageFile } from '@/lib/utils/compress-image';
 import type { PhotoReference, PhotoSlot } from '@/types/persona';
 
 interface PhotoSlotConfig {
@@ -98,18 +92,6 @@ export function PhotoUploadStep({
   const [uploadProgress, setUploadProgress] = useState<Partial<Record<PhotoSlot, number>>>({});
   const [slotErrors, setSlotErrors] = useState<Partial<Record<PhotoSlot, string>>>({});
 
-  const fileToBase64 = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = typeof reader.result === 'string' ? reader.result : '';
-        const base64 = result.includes(',') ? result.split(',')[1] : result;
-        resolve(base64);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-
   const handleFileSelect = async (slot: PhotoSlot, file: File | null) => {
     if (!file) return;
 
@@ -131,80 +113,35 @@ export function PhotoUploadStep({
       return;
     }
 
-    const previewUrl = URL.createObjectURL(file);
-    const { storage } = getFirebaseClient();
-    const base64Data = await fileToBase64(file);
+    try {
+      setUploadProgress((prev) => ({ ...prev, [slot]: 45 }));
+      const compressed = await compressImageFile(file, { maxDimension: 1024, quality: 0.84 });
 
-    if (storage) {
-      const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const storagePath = `users/${userId}/analyses/${analysisId}/${slot}_${Date.now()}.${ext}`;
-      const storageRef = ref(storage, storagePath);
-      const uploadTask = uploadBytesResumable(storageRef, file, {
-        contentType: file.type,
-      });
-
-      setUploadProgress((prev) => ({ ...prev, [slot]: 5 }));
-
-      uploadTask.on(
-        'state_changed',
-        (snapshot) => {
-          const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-          setUploadProgress((prev) => ({ ...prev, [slot]: pct }));
-        },
-        (error) => {
-          setSlotErrors((prev) => ({
-            ...prev,
-            [slot]: `Gagal mengunggah ke Firebase Storage: ${error.message}`,
-          }));
-          setUploadProgress((prev) => ({ ...prev, [slot]: undefined }));
-        },
-        async () => {
-          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-          const photoRef: PhotoReference = {
-            slot,
-            storagePath,
-            downloadUrl,
-            mimeType: file.type,
-            fileSizeBytes: file.size,
-            fileName: file.name,
-            uploadedAt: new Date().toISOString(),
-          };
-          onPhotosChange(
-            { ...photos, [slot]: photoRef },
-            { ...localPreviews, [slot]: previewUrl },
-            { [slot]: { mimeType: file.type, data: base64Data } }
-          );
-          setUploadProgress((prev) => ({ ...prev, [slot]: 100 }));
-        }
-      );
-    } else {
-      setUploadProgress((prev) => ({ ...prev, [slot]: 100 }));
       const photoRef: PhotoReference = {
         slot,
-        storagePath: `local-staging/${userId}/${analysisId}/${slot}_${file.name}`,
-        mimeType: file.type,
-        fileSizeBytes: file.size,
+        storagePath: `ephemeral-ai/${userId}/${analysisId}/${slot}`,
+        mimeType: compressed.mimeType,
+        fileSizeBytes: compressed.byteSize,
         fileName: file.name,
         uploadedAt: new Date().toISOString(),
       };
+
       onPhotosChange(
         { ...photos, [slot]: photoRef },
-        { ...localPreviews, [slot]: previewUrl },
-        { [slot]: { mimeType: file.type, data: base64Data } }
+        { ...localPreviews, [slot]: compressed.dataUrl },
+        { [slot]: { mimeType: compressed.mimeType, data: compressed.base64Data } }
       );
+      setUploadProgress((prev) => ({ ...prev, [slot]: 100 }));
+    } catch (err) {
+      setSlotErrors((prev) => ({
+        ...prev,
+        [slot]: err instanceof Error ? err.message : 'Gagal memproses gambar.',
+      }));
+      setUploadProgress((prev) => ({ ...prev, [slot]: undefined }));
     }
   };
 
   const handleDelete = async (slot: PhotoSlot) => {
-    const existing = photos[slot];
-    const { storage } = getFirebaseClient();
-    if (storage && existing?.storagePath && !existing.storagePath.startsWith('local-staging/')) {
-      try {
-        await deleteObject(ref(storage, existing.storagePath));
-      } catch {
-        // Ignore if already deleted
-      }
-    }
     const nextPhotos = { ...photos };
     const nextPreviews = { ...localPreviews };
     delete nextPhotos[slot];

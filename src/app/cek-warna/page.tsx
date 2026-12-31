@@ -17,6 +17,7 @@ import {
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ColorSwatchCard } from '@/components/ui/ColorSwatchCard';
+import { compressImageFile } from '@/lib/utils/compress-image';
 import type { QuickColorTeaserResult } from '@/types/persona';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -54,7 +55,7 @@ export default function QuickPersonalColorPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuickColorTeaserResult | null>(null);
 
-  const handleFile = (file: File | null) => {
+  const handleFile = async (file: File | null) => {
     if (!file) return;
     setError(null);
     setResult(null);
@@ -68,14 +69,13 @@ export default function QuickPersonalColorPage() {
       return;
     }
 
-    setPreviewUrl(URL.createObjectURL(file));
-    const reader = new FileReader();
-    reader.onload = () => {
-      const str = typeof reader.result === 'string' ? reader.result : '';
-      const base64Data = str.includes(',') ? str.split(',')[1] : str;
-      setImagePayload({ mimeType: file.type, base64Data });
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file, { maxDimension: 1024, quality: 0.84 });
+      setPreviewUrl(compressed.dataUrl);
+      setImagePayload({ mimeType: compressed.mimeType, base64Data: compressed.base64Data });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal membaca foto.');
+    }
   };
 
   const handleCheckColor = async () => {

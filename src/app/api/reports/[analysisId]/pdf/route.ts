@@ -78,7 +78,7 @@ export async function GET(
   }
   const isAdmin = Boolean(await verifyAdminRequest(authHeader));
 
-  const { db, storage } = getFirebaseAdmin();
+  const { db } = getFirebaseAdmin();
   const analysisSnap = await db.collection('analyses').doc(analysisId).get();
   if (!analysisSnap.exists) {
     return NextResponse.json({ error: 'Analisis tidak ditemukan.' }, { status: 404 });
@@ -90,27 +90,6 @@ export async function GET(
   }
   if (!data.isUnlocked && !isAdmin) {
     return NextResponse.json({ error: 'Laporan belum dibuka.' }, { status: 402 });
-  }
-
-  // Try serving pre-generated private PDF from Firebase Storage first
-  const reportId = data.reportId || `rep_${analysisId}`;
-  const reportSnap = await db.collection('reports').doc(reportId).get();
-  const pdfStoragePath = reportSnap.exists ? reportSnap.data()?.pdfStoragePath : null;
-
-  if (pdfStoragePath) {
-    try {
-      const [fileBuffer] = await storage.bucket().file(pdfStoragePath).download();
-      return new NextResponse(new Uint8Array(fileBuffer), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="PERSONA-Style-Dossier-${analysisId.slice(0, 8)}.pdf"`,
-          'Cache-Control': 'private, no-store',
-        },
-      });
-    } catch {
-      // Regenerate below if missing
-    }
   }
 
   if (!data.aiAnalysis) {

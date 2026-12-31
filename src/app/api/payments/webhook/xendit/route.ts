@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     else if (rawStatus === 'EXPIRED') mappedStatus = 'expired';
     else if (rawStatus === 'FAILED') mappedStatus = 'failed';
 
-    const { db, storage } = getFirebaseAdmin();
+    const { db } = getFirebaseAdmin();
     const paymentQuery = await db
       .collection('payments')
       .where('orderId', '==', orderId)
@@ -99,13 +99,7 @@ export async function POST(req: Request) {
             confidence: analysisDoc.confidenceLevels as ConfidenceSummary | undefined,
           });
 
-          const pdfPath = `reports/${payment.userId}/${reportId}.pdf`;
-          await storage.bucket().file(pdfPath).save(Buffer.from(pdfBytes), {
-            contentType: 'application/pdf',
-          });
-
           await db.collection('reports').doc(reportId).update({
-            pdfStoragePath: pdfPath,
             reportStatus: 'ready',
             emailedAt: clientEmail ? new Date().toISOString() : null,
           });

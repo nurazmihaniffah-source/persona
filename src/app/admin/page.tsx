@@ -285,15 +285,15 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleQrisImageUpload = (file: File | null) => {
+  const handleQrisImageUpload = async (file: File | null) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setRegConfig((prev) => ({ ...prev, qrisImageUrl: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const { compressImageFile } = await import('@/lib/utils/compress-image');
+      const compressed = await compressImageFile(file, { maxDimension: 720, quality: 0.8 });
+      setRegConfig((prev) => ({ ...prev, qrisImageUrl: compressed.dataUrl }));
+    } catch {
+      setNotice('Gagal memproses gambar QRIS.');
+    }
   };
 
   const addBankAccount = () => {

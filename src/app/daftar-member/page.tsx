@@ -20,6 +20,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { DEFAULT_REGISTRATION_CONFIG } from '@/lib/data/registration-config';
 import { formatIDR } from '@/lib/data/packages';
+import { compressImageFile } from '@/lib/utils/compress-image';
 import type { RegistrationPaymentConfig } from '@/types/persona';
 
 function DaftarMemberContent() {
@@ -72,25 +73,24 @@ function DaftarMemberContent() {
     }
   };
 
-  const handleProofUpload = (file: File | null) => {
+  const handleProofUpload = async (file: File | null) => {
     if (!file) return;
     setError(null);
     if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type)) {
       setError('Bukti pembayaran harus berupa gambar JPG, PNG, atau WEBP.');
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setError('Ukuran gambar bukti pembayaran maksimal 4 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Ukuran gambar bukti pembayaran maksimal 10 MB.');
       return;
     }
-    setProofFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setProofDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file, { maxDimension: 900, quality: 0.72 });
+      setProofFileName(file.name);
+      setProofDataUrl(compressed.dataUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal membaca bukti pembayaran.');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

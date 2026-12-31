@@ -87,37 +87,9 @@ export async function POST(req: Request) {
       uid = parsed.data.userId;
     }
 
-    // Assemble image inputs: prefer downloading securely from Firebase Storage via Admin SDK
+    // Assemble compressed image inputs directly in-memory (no Firebase Storage needed; higher photo privacy)
     const imageParts: ImageInputPart[] = [];
-
-    if (adminReady && Object.keys(photoReferences).length > 0) {
-      const { storage } = getFirebaseAdmin();
-      const bucket = storage.bucket();
-
-      for (const [slot, refObj] of Object.entries(photoReferences)) {
-        if (!refObj?.storagePath || refObj.storagePath.startsWith('local-staging/')) continue;
-        // Security check: ensure user only references their own folder
-        if (!refObj.storagePath.startsWith(`users/${uid}/`)) {
-          return NextResponse.json(
-            { error: 'Akses path foto tidak sah.' },
-            { status: 403 }
-          );
-        }
-        try {
-          const [buffer] = await bucket.file(refObj.storagePath).download();
-          imageParts.push({
-            slot,
-            mimeType: refObj.mimeType || 'image/jpeg',
-            base64Data: buffer.toString('base64'),
-          });
-        } catch (downloadErr) {
-          console.error(`Failed downloading ${refObj.storagePath}:`, downloadErr);
-        }
-      }
-    }
-
-    // Fallback to validated inline images if Storage download wasn't used
-    if (imageParts.length === 0 && parsed.data.inlineImages) {
+    if (parsed.data.inlineImages) {
       for (const [slot, img] of Object.entries(parsed.data.inlineImages)) {
         if (img?.data) {
           imageParts.push({
