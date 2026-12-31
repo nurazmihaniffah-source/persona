@@ -303,6 +303,17 @@ ATURAN WAJIB & ETIKA AI (TIDAK BOLEH DILANGGAR):
 9. Tulis seluruh narasi dalam Bahasa Indonesia yang hangat, halus, elegan, dan membesarkan hati.
 `;
 
+function createGeminiClient(apiKey: string): GoogleGenAI {
+  const cleanKey = apiKey.trim().replace(/^["']|["']$/g, '');
+  const isVertexExpressKey =
+    cleanKey.startsWith('AQ.') || process.env.GEMINI_USE_VERTEX === 'true';
+
+  if (isVertexExpressKey) {
+    return new GoogleGenAI({ vertexai: true, apiKey: cleanKey });
+  }
+  return new GoogleGenAI({ apiKey: cleanKey });
+}
+
 export async function runGeminiPersonalAnalysis(
   images: ImageInputPart[],
   questionnaire: QuestionnaireData
@@ -318,7 +329,7 @@ export async function runGeminiPersonalAnalysis(
     throw new Error('Minimal satu foto wajah berhijab diperlukan untuk analisis AI.');
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = createGeminiClient(apiKey);
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   const parts: Array<
@@ -439,7 +450,7 @@ export async function runGeminiQuickColorOnly(image: {
     throw new Error('GEMINI_API_KEY belum dikonfigurasi pada server.');
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = createGeminiClient(apiKey);
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   const response = await ai.models.generateContent({
