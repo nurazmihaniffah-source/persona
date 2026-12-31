@@ -43,8 +43,12 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithGoogle();
-      router.push('/dashboard');
+      const loggedIn = await loginWithGoogle();
+      if (loggedIn?.role === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal masuk dengan Google.');
     } finally {

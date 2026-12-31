@@ -8,7 +8,12 @@ import { getLocalDevDb, isLocalDevMockAllowed } from '@/lib/dev/local-dev-store'
  */
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    let body: { identifier?: string; password?: string } = {};
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Permintaan login tidak valid.' }, { status: 400 });
+    }
     const identifier = String(body.identifier || '').trim().toLowerCase();
     const password = String(body.password || '');
 

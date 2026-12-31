@@ -28,6 +28,7 @@ import { Footer } from '@/components/layout/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { formatIDR } from '@/lib/data/packages';
 import { DEFAULT_REGISTRATION_CONFIG } from '@/lib/data/registration-config';
+import { parseJsonResponse, buildResponseError } from '@/lib/utils/safe-json';
 import type {
   AILogEntry,
   BankAccountInfo,
@@ -133,9 +134,11 @@ export default function AdminDashboardPage() {
       const res = await fetch('/api/admin/overview', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Gagal memuat data admin.');
+      const { data: json, rawText } = await parseJsonResponse<
+        AdminOverviewData & { error?: string }
+      >(res);
+      if (!res.ok || !json) {
+        throw new Error(buildResponseError(res, json, rawText, 'Gagal memuat data admin.'));
       }
       setData(json as AdminOverviewData);
 
@@ -179,8 +182,10 @@ export default function AdminDashboardPage() {
         },
         body: JSON.stringify({ action, payload }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Aksi gagal.');
+      const { data: json, rawText } = await parseJsonResponse<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(buildResponseError(res, json, rawText, 'Aksi gagal.'));
+      }
       setNotice(successMsg);
       await fetchOverview();
     } catch (err) {
@@ -215,8 +220,12 @@ export default function AdminDashboardPage() {
           payload,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Gagal menyimpan pengaturan pendaftaran.');
+      const { data: json, rawText } = await parseJsonResponse<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(
+          buildResponseError(res, json, rawText, 'Gagal menyimpan pengaturan pendaftaran.')
+        );
+      }
       setNotice('Pengaturan Pendaftaran Member & Pembayaran (QRIS / Transfer Bank) berhasil diperbarui!');
       await fetchOverview();
     } catch (err) {
@@ -242,8 +251,19 @@ export default function AdminDashboardPage() {
           payload: { orderId },
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Gagal memverifikasi pendaftaran.');
+      const { data: json, rawText } = await parseJsonResponse<{
+        orderId: string;
+        issuedUsername: string;
+        issuedEmail: string;
+        temporaryPassword: string;
+        emailSent?: boolean;
+        error?: string;
+      }>(res);
+      if (!res.ok || !json) {
+        throw new Error(
+          buildResponseError(res, json, rawText, 'Gagal memverifikasi pendaftaran.')
+        );
+      }
 
       setIssuedCred({
         orderId: json.orderId,
